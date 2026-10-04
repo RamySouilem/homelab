@@ -1,0 +1,26 @@
+# ---- General ----
+timezone: Africa/Tunis
+admin_user: ramy
+upstream_dns_servers:
+  - 1.1.1.1
+  - 9.9.9.9
+
+# ---- Paths ----
+# Where the app folders live (minecraft/, kiwix/, maps/).
+# Change to /mnt/data once Project 1's drive is in place.
+apps_root: "/home/{{ admin_user }}"
+
+# ---- Ports ----
+port_casaos: 80
+port_adguard_web: 3000
+port_uptime_kuma: 3001
+port_kiwix: 8090
+port_maps: 8097
+port_minecraft: 25565
+
+# ---- Secrets (real values live in vault.yml) ----
+minecraft_rcon_password: "{{ vault_minecraft_rcon_password }}"
+adguard_admin_password_hash: "{{ vault_adguard_admin_password_hash }}"
+telegram_bot_token: "{{ vault_telegram_bot_token }}"
+tailscale_authkey: "{{ vault_tailscale_authkey }}"
+playit_secret: "{{ vault_playit_secret }}"
