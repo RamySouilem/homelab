@@ -1,0 +1,8 @@
+# Network settings specific to the real server
+network_interface: enp2s0f2
+server_ip: 192.168.100.10
+server_prefix: 24
+gateway_ip: 192.168.100.1
+
+# This machine runs the household DHCP (AdGuard Home)
+adguard_dhcp_enabled: true

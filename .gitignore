@@ -1,0 +1,14 @@
+# Ansible
+*.retry
+.vault_pass
+
+# Raw server snapshot: contains secrets (AdGuard hash, RCON password)
+snapshot/
+
+# Python
+_pycache_/
+*.pyc
+
+# Editors / OS
+.vscode/
+*.swp
