@@ -3,3 +3,4 @@
   ansible.builtin.systemd_service:
     name: zramswap
     state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
