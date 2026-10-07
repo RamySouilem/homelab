@@ -1,0 +1,6 @@
+---
+- name: Configure homelab server
+  hosts: all
+  become: true
+  roles:
+    - base

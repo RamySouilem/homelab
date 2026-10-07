@@ -1,0 +1,17 @@
+# Tools installed on every machine
+base_packages:
+  - curl
+  - wget
+  - git
+  - tmux
+  - aria2
+  - ethtool
+  - dnsutils
+  - iw
+  - nload
+  - unattended-upgrades
+  - zram-tools
+
+# zram: compressed swap in RAM, to stretch the 8 GB
+base_zram_algo: zstd
+base_zram_percent: 50

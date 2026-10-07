@@ -1,0 +1,40 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure zram swap
+  ansible.builtin.copy:
+    dest: /etc/default/zramswap
+    content: |
+      # Managed by Ansible - edit the base role, not this file
+      ALGO={{ base_zram_algo }}
+      PERCENT={{ base_zram_percent }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart zramswap
+
+- name: Ensure zramswap is enabled and running
+  ansible.builtin.systemd_service:
+    name: zramswap
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"

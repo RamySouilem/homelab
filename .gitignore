@@ -12,3 +12,4 @@ _pycache_/
 # Editors / OS
 .vscode/
 *.swp
+.ansible/
