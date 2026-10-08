@@ -1,0 +1,69 @@
+---
+- name: Mask sleep targets
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    masked: true
+  loop: "{{ power_sleep_targets }}"
+
+- name: Ignore lid close (battery, mains, docked)
+  community.general.ini_file:
+    path: /etc/systemd/logind.conf
+    section: Login
+    option: "{{ item }}"
+    value: "{{ power_lid_action }}"
+    no_extra_spaces: true
+    mode: "0644"
+  loop:
+    - HandleLidSwitch
+    - HandleLidSwitchExternalPower
+    - HandleLidSwitchDocked
+  notify: Restart logind
+
+- name: Keep the Ethernet chip out of power saving
+  ansible.builtin.copy:
+    dest: /etc/udev/rules.d/70-ethernet-power.rules
+    content: |
+      # Managed by Ansible (power role)
+      ACTION=="add", SUBSYSTEM=="net", KERNEL=="{{ network_interface }}", RUN+="/bin/sh -c 'echo on > /sys/class/net/%k/device/power/control'"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply Ethernet power setting
+
+- name: Set kernel arguments
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT='
+    line: 'GRUB_CMDLINE_LINUX_DEFAULT="{{ power_grub_cmdline_default }}"'
+  notify: Update GRUB
+
+- name: Ensure cron is installed and running
+  ansible.builtin.apt:
+    name: cron
+    state: present
+
+- name: Ensure cron service is enabled
+  ansible.builtin.systemd_service:
+    name: cron
+    enabled: true
+    state: started
+
+- name: Install Ethernet watchdog script
+  ansible.builtin.template:
+    src: eth-watchdog.sh.j2
+    dest: /usr/local/bin/eth-watchdog.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Schedule Ethernet watchdog every minute
+  ansible.builtin.copy:
+    dest: /etc/cron.d/eth-watchdog
+    content: |
+      # Managed by Ansible (power role)
+      SHELL=/bin/sh
+      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      * * * * * root /usr/local/bin/eth-watchdog.sh
+    owner: root
+    group: root
+    mode: "0644"

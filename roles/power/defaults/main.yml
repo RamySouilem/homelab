@@ -1,0 +1,13 @@
+---
+# Sleep states that must never trigger on this server
+power_sleep_targets:
+  - sleep.target
+  - suspend.target
+  - hibernate.target
+  - hybrid-sleep.target
+
+# What to do when the lid closes (on battery, on mains, docked)
+power_lid_action: ignore
+
+# Kernel arguments; pcie_aspm=off stops PCIe power saving on the Ethernet chip
+power_grub_cmdline_default: "quiet pcie_aspm=off"

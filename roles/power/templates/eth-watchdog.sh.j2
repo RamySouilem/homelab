@@ -1,0 +1,11 @@
+#!/bin/sh
+# Managed by Ansible (power role) - edit the template, not this file.
+# If the router stops answering, reset the Ethernet link.
+if ! ping -c 2 -W 2 {{ gateway_ip }} >/dev/null 2>&1; then
+    logger -t eth-watchdog "router {{ gateway_ip }} unreachable, resetting {{ network_interface }}"
+    ethtool -r {{ network_interface }} || {
+        ip link set {{ network_interface }} down
+        sleep 2
+        ip link set {{ network_interface }} up
+    }
+fi

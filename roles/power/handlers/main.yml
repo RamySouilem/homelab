@@ -1,0 +1,19 @@
+---
+- name: Restart logind
+  ansible.builtin.systemd_service:
+    name: systemd-logind
+    state: restarted
+
+- name: Reload udev rules
+  ansible.builtin.command: udevadm control --reload-rules
+  changed_when: true
+  listen: Apply Ethernet power setting
+
+- name: Disable Ethernet power saving now
+  ansible.builtin.shell: echo on > /sys/class/net/{{ network_interface }}/device/power/control
+  changed_when: true
+  listen: Apply Ethernet power setting
+
+- name: Update GRUB
+  ansible.builtin.command: update-grub
+  changed_when: true
