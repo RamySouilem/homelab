@@ -1,0 +1,28 @@
+---
+- name: Check the map data is in place
+  ansible.builtin.stat:
+    path: "{{ maps_dir }}/site/{{ item }}"
+    get_checksum: false
+    get_mime: false
+  loop:
+    - index.html
+    - world.pmtiles
+  register: maps_data
+
+- name: Stop if map data is missing (restore it from backup first)
+  ansible.builtin.assert:
+    that: maps_data.results | map(attribute='stat.exists') | min
+    fail_msg: "Map files missing in {{ maps_dir }}/site - restore them before deploying."
+
+- name: Map compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ maps_dir }}/docker-compose.yml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+
+- name: Map container is up
+  community.docker.docker_compose_v2:
+    project_src: "{{ maps_dir }}"
+    state: present

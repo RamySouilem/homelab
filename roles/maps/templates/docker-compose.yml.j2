@@ -1,0 +1,43 @@
+name: maps
+services:
+    map:
+        cpu_shares: 90
+        command: []
+        container_name: offline-map
+        deploy:
+            resources:
+                limits:
+                    memory: "{{ maps_memory_limit }}"
+        hostname: offline-map
+        image: {{ maps_image }}
+        labels:
+            icon: https://cdn-icons-png.flaticon.com/512/865/865060.png
+        networks:
+            default: null
+        ports:
+            - mode: ingress
+              target: 80
+              published: "{{ maps_port }}"
+              protocol: tcp
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: {{ maps_dir }}/site
+              target: /usr/share/nginx/html
+              read_only: true
+              bind:
+                create_host_path: true
+networks:
+    default:
+        name: maps_default
+x-casaos:
+    author: self
+    category: self
+    hostname: ""
+    icon: https://cdn-icons-png.flaticon.com/512/865/865060.png
+    index: /
+    is_uncontrolled: false
+    port_map: "{{ maps_port }}"
+    scheme: http
+    title:
+        custom: World Map

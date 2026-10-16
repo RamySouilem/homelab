@@ -1,0 +1,6 @@
+---
+maps_dir: "{{ apps_root }}/maps"
+maps_port: "{{ port_maps }}"
+maps_image: nginx:alpine
+# CasaOS's default (all RAM, i.e. no real limit); to be lowered later
+maps_memory_limit: "8208252928"
