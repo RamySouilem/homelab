@@ -1,3 +1,4 @@
+[README.md](https://github.com/user-attachments/files/33581107/README.md)
 # homelab
 
 Ansible code for my home server: an old ASUS laptop running Debian that handles DNS and DHCP for the whole house, plus a handful of self-hosted services.
@@ -46,13 +47,13 @@ flowchart LR
 |---|---|---|
 | `base` | Timezone, base packages, zram compressed swap (zstd, 50%), automatic security updates | Applied, idempotent |
 | `power` | Masks sleep and suspend, ignores the lid switch, keeps the Ethernet chip out of power saving, sets kernel arguments (`pcie_aspm=off`), installs an Ethernet watchdog | Applied, idempotent |
-| `security` | SSH keys only (no passwords, no root login), fail2ban for SSH that never bans the LAN or Tailscale ranges | Applied |
+| `security` | SSH keys only (no passwords, no root login), fail2ban for SSH that never bans the LAN or Tailscale ranges, `ufw` firewall (default deny, LAN allow-list, DHCP, Tailscale and exit-node routing), unused Samba turned off | Applied |
 
 ### What the Ansible setup is still missing
 
 Roughly in the order I plan to tackle it:
 
-- [ ] **Firewall (`ufw`)**: default-deny, with only the ports the house and my services need left open. The catch is that Docker writes its own iptables rules, so Docker-published ports bypass `ufw` entirely and have to be restricted separately.
+- [ ] **Docker port exposure**: Docker-published ports bypass `ufw`, so each container's ports need binding to the right address (for example, `127.0.0.1` behind `tailscale serve` for services that should only be reachable over Tailscale).
 - [ ] **`storage` role**: the NVMe data drive's fstab entry (by UUID, with `nofail` so a missing drive never blocks boot), the USB power rule for the enclosure, the folder layout, and SMART monitoring tools. This role must never partition or format a disk.
 - [ ] **Backup jobs**: a weekly copy of the AdGuard config and a nightly copy of the important HDD files (Compose files, `.env` files, system config) onto the NVMe, so backups always live on a different drive from the data they protect.
 - [ ] **Monitoring gaps**: an alert when the data drive isn't mounted (otherwise backups would quietly write to the wrong disk) and an alert when Minecraft is down or its backups stop.
