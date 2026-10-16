@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/33581107/README.md)
 # homelab
 
 Ansible code for my home server: an old ASUS laptop running Debian that handles DNS and DHCP for the whole house, plus a handful of self-hosted services.
