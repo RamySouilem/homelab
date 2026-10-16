@@ -45,3 +45,13 @@
     enabled: true
     state: started
   ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Stop and disable unused network services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ security_disabled_services }}"
+
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml

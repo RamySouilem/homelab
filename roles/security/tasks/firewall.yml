@@ -1,0 +1,57 @@
+---
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Trust everything arriving over Tailscale
+  community.general.ufw:
+    rule: allow
+    interface: tailscale0
+    direction: in
+
+- name: Allow exit-node traffic (Tailscale out to the internet)
+  community.general.ufw:
+    rule: allow
+    route: true
+    interface_in: tailscale0
+    interface_out: "{{ network_interface }}"
+
+- name: Allow LAN TCP services (SSH, DNS, CasaOS, AdGuard UI)
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    port: "{{ item | string }}"
+    from_ip: "{{ security_lan_subnet }}"
+  loop: "{{ security_lan_tcp_ports }}"
+
+- name: Allow LAN UDP services (DNS)
+  community.general.ufw:
+    rule: allow
+    proto: udp
+    port: "{{ item | string }}"
+    from_ip: "{{ security_lan_subnet }}"
+  loop: "{{ security_lan_udp_ports }}"
+
+- name: Allow DHCP requests on the LAN interface
+  community.general.ufw:
+    rule: allow
+    proto: udp
+    port: "67"
+    interface: "{{ network_interface }}"
+    direction: in
+
+- name: Allow Tailscale direct connections
+  community.general.ufw:
+    rule: allow
+    proto: udp
+    port: "41641"
+
+- name: Deny everything else incoming
+  community.general.ufw:
+    policy: deny
+    direction: incoming
+
+- name: Enable the firewall
+  community.general.ufw:
+    state: enabled
