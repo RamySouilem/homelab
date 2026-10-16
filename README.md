@@ -47,6 +47,8 @@ flowchart LR
 | `base` | Timezone, base packages, zram compressed swap (zstd, 50%), automatic security updates | Applied, idempotent |
 | `power` | Masks sleep and suspend, ignores the lid switch, keeps the Ethernet chip out of power saving, sets kernel arguments (`pcie_aspm=off`), installs an Ethernet watchdog | Applied, idempotent |
 | `security` | SSH keys only (no passwords, no root login), fail2ban for SSH that never bans the LAN or Tailscale ranges, `ufw` firewall (default deny, LAN allow-list, DHCP, Tailscale and exit-node routing), unused Samba turned off | Applied |
+| `docker` | Docker CE and the Compose plugin from Docker's official apt repository, adopting the existing install rather than reinstalling it | Applied, idempotent |
+| `maps` | The offline world map: templated Compose file (kept in CasaOS's format so its dashboard tile still works), a check that the map data exists before deploying, and the container managed with `docker_compose_v2` | Applied, idempotent |
 
 ### What the Ansible setup is still missing
 
@@ -56,7 +58,7 @@ Roughly in the order I plan to tackle it:
 - [ ] **`storage` role**: the NVMe data drive's fstab entry (by UUID, with `nofail` so a missing drive never blocks boot), the USB power rule for the enclosure, the folder layout, and SMART monitoring tools. This role must never partition or format a disk.
 - [ ] **Backup jobs**: a weekly copy of the AdGuard config and a nightly copy of the important HDD files (Compose files, `.env` files, system config) onto the NVMe, so backups always live on a different drive from the data they protect.
 - [ ] **Monitoring gaps**: an alert when the data drive isn't mounted (otherwise backups would quietly write to the wrong disk) and an alert when Minecraft is down or its backups stop.
-- [ ] **`docker` and one role per Compose app** (Minecraft, Kiwix, map, Uptime Kuma), with the app configs templated and their secrets coming from the vault. CasaOS manages some of this today in a way I can't put into code, so phasing it out is on the table.
+- [ ] **One role per remaining Compose app** (Kiwix, Minecraft), with the app configs templated and their secrets coming from the vault. CasaOS stays as my dashboard for an overview of the machine; the apps it installed itself stay under its control, and Ansible manages the ones I run with my own Compose files.
 - [ ] **`network`, `adguard`, `tailscale`, `playit`**: the risky ones, since a mistake here takes the house offline. These wait until I have a proper test target, probably container-based.
 - [ ] **Off-server backups with restic**, encrypted and deduplicated, with failure alerts. Two drives in the same laptop protect against a dead disk, not against theft, fire or a power surge.
 - [ ] **A full rebuild drill**: a blank machine becoming a working copy of the server, timed and written up here.
