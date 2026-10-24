@@ -47,6 +47,13 @@
     proto: udp
     port: "41641"
 
+- name: Allow WiZ push updates from the lamp (Home Assistant)
+  community.general.ufw:
+    rule: allow
+    proto: udp
+    port: "{{ port_wiz_push | string }}"
+    from_ip: "{{ wiz_lamp_ip }}"
+
 - name: Deny everything else incoming
   community.general.ufw:
     policy: deny

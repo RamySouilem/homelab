@@ -27,3 +27,4 @@ playit_secret: "{{ vault_playit_secret }}"
 
 port_home_assistant: 8123
 wiz_lamp_ip: 192.168.100.100
+port_wiz_push: 38900
