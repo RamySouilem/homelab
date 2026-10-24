@@ -1,0 +1,16 @@
+# Managed by Ansible (home_assistant role) - edit the template, not this file
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: {{ home_assistant_image }}
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TZ: {{ home_assistant_tz }}
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+    deploy:
+      resources:
+        limits:
+          memory: {{ home_assistant_memory_limit }}

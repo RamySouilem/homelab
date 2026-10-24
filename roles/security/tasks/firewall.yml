@@ -17,7 +17,7 @@
     interface_in: tailscale0
     interface_out: "{{ network_interface }}"
 
-- name: Allow LAN TCP services (SSH, DNS, CasaOS, AdGuard UI)
+- name: Allow LAN TCP services (SSH, DNS, CasaOS, AdGuard UI, Home Assistant)
   community.general.ufw:
     rule: allow
     proto: tcp

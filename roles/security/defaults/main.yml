@@ -17,5 +17,5 @@ security_disabled_services:
 
 # Firewall: what the home LAN may reach (Docker ports bypass ufw anyway)
 security_lan_subnet: 192.168.100.0/24
-security_lan_tcp_ports: [22, 53, 80, 3000]
+security_lan_tcp_ports: [22, 53, 80, 3000, "{{ port_home_assistant }}"]
 security_lan_udp_ports: [53]

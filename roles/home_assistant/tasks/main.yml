@@ -1,0 +1,24 @@
+---
+- name: Home Assistant directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
+  loop:
+    - "{{ home_assistant_dir }}"
+    - "{{ home_assistant_dir }}/config"
+
+- name: Home Assistant compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ home_assistant_dir }}/docker-compose.yml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+
+- name: Home Assistant container is up
+  community.docker.docker_compose_v2:
+    project_src: "{{ home_assistant_dir }}"
+    state: present

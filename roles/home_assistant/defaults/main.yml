@@ -1,0 +1,5 @@
+---
+home_assistant_dir: "{{ apps_root }}/homeassistant"
+home_assistant_image: ghcr.io/home-assistant/home-assistant:stable
+home_assistant_tz: Africa/Tunis
+home_assistant_memory_limit: 1G
