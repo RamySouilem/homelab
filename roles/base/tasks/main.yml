@@ -44,3 +44,30 @@
     enabled: true
     state: started
   ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Check the default boot target
+  ansible.builtin.command: systemctl get-default
+  register: base_default_target
+  changed_when: false
+  check_mode: false
+  when: base_headless
+
+- name: Boot to the text console (multi-user.target)
+  ansible.builtin.command: systemctl set-default multi-user.target
+  changed_when: true
+  when:
+    - base_headless
+    - base_default_target.stdout != "multi-user.target"
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+  when: base_headless
+
+- name: Stop and disable the desktop login screen
+  ansible.builtin.systemd_service:
+    name: "{{ base_display_manager }}"
+    enabled: false
+    state: stopped
+  when:
+    - base_headless
+    - base_display_manager ~ '.service' in ansible_facts.services | default({})
