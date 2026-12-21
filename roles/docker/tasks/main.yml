@@ -28,6 +28,16 @@
     name: "{{ docker_packages }}"
     state: present
 
+- name: Docker daemon settings (log rotation)
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: Restart docker
+
 - name: Ensure Docker is enabled and running
   ansible.builtin.systemd_service:
     name: docker

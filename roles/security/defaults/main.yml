@@ -19,3 +19,11 @@ security_disabled_services:
 security_lan_subnet: 192.168.100.0/24
 security_lan_tcp_ports: [22, 53, 80, 3000, "{{ port_home_assistant }}"]
 security_lan_udp_ports: [53]
+
+# Containers on the default Docker bridge (docker0), e.g. Uptime Kuma, that
+# check host services by LAN IP. Their traffic arrives on docker0, not on
+# the LAN interface, so the LAN allow-list doesn't cover it.
+security_docker_bridge_interface: docker0
+security_docker_bridge_subnet: 172.17.0.0/16
+security_docker_bridge_tcp_ports: [22, 53, 3000]
+security_docker_bridge_udp_ports: [53]

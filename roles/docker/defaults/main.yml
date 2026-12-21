@@ -8,3 +8,9 @@ docker_packages:
 
 docker_apt_arch: amd64
 docker_apt_keyring: /etc/apt/keyrings/docker.asc
+
+# Container log rotation (json-file driver). Without it each container's log
+# grows forever on the HDD. Applies to containers created after the change:
+# recreate a container (docker compose up -d --force-recreate) to pick it up.
+docker_log_max_size: 10m
+docker_log_max_file: 3
