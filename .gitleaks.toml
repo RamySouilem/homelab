@@ -1,0 +1,9 @@
+# gitleaks settings: use the default rules, but skip the Ansible vault.
+# vault.yml is encrypted with ansible-vault (AES256), so its long hex
+# lines look like keys to a scanner without being readable secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Encrypted Ansible vault"
+paths = ['''group_vars/all/vault\.yml''']
