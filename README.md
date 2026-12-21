@@ -12,6 +12,9 @@ ansible-playbook site.yml --ask-vault-pass -K
 
 It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done by hand.
 
+![Grafana dashboard with journal and container logs](docs/images/grafana.png)
+*Grafana, with the logs from every service and container in one place*
+
 | | |
 |---|---|
 | ![CasaOS dashboard](docs/images/casaos.png) | ![AdGuard Home](docs/images/adguard.png) |
