@@ -1,0 +1,33 @@
+---
+# Central logging: Loki (storage + queries), Grafana Alloy (collector),
+# Grafana (web UI). Versions are pinned on purpose: upgrade them here.
+logging_loki_image: grafana/loki:3.7.11
+logging_alloy_image: grafana/alloy:v1.23.0
+logging_grafana_image: grafana/grafana:13.3.3
+
+# Compose file and configs live with the other apps (small, on the HDD).
+logging_dir: "{{ apps_root }}/logging"
+
+# Log data lives on the NVMe so the busy writes stay off the OS disk.
+logging_data_mount: /mnt/data
+logging_data_dir: "{{ logging_data_mount }}/logging"
+
+# How long Loki keeps logs before the compactor deletes them.
+logging_retention: 720h  # 30 days
+
+# Hard memory caps (the box has 8 GB). GOMEMLIMIT makes the Go runtime
+# collect garbage before it hits the cap instead of being OOM-killed.
+logging_loki_memory_limit: 256M
+logging_loki_gomemlimit: 200MiB
+logging_alloy_memory_limit: 160M
+logging_alloy_gomemlimit: 128MiB
+logging_grafana_memory_limit: 192M
+
+# Grafana listens on loopback only; `tailscale serve` exposes it on the
+# tailnet as http://debian:<port>/. Nothing is published on the LAN.
+logging_grafana_port: "{{ port_grafana }}"
+logging_tailscale_serve: true
+
+# Container images run as these users; their data folders must match.
+logging_loki_uid: 10001
+logging_grafana_uid: 472

@@ -24,7 +24,10 @@ adguard_admin_password_hash: "{{ vault_adguard_admin_password_hash }}"
 telegram_bot_token: "{{ vault_telegram_bot_token }}"
 tailscale_authkey: "{{ vault_tailscale_authkey }}"
 playit_secret: "{{ vault_playit_secret }}"
+grafana_admin_password: "{{ vault_grafana_admin_password }}"
 
 port_home_assistant: 8123
 wiz_lamp_ip: 192.168.100.100
 port_wiz_push: 38900
+# Grafana (logging role): loopback only, reached over Tailscale via `tailscale serve`
+port_grafana: 3002

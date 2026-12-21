@@ -9,3 +9,4 @@
     - docker
     - maps
     - home_assistant
+    - logging
