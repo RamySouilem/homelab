@@ -1,9 +1,12 @@
 ---
-# Minecraft (Paper) plus mc-backup, both from itzg's images.
+# Minecraft (Paper) plus mc-backup, both from itzg's images. The compose
+# file keeps CasaOS's format; don't edit the app in the CasaOS UI, the next
+# run would undo it.
 minecraft_dir: "{{ apps_root }}/minecraft"
 minecraft_port: "{{ port_minecraft }}"
 minecraft_image: itzg/minecraft-server:latest
 minecraft_backup_image: itzg/mc-backup:latest
+minecraft_icon: https://static.planetminecraft.com/files/image/minecraft/mod/2025/712/18673962-ogol_l.webp
 
 # Pinned on purpose. The world uses the Trek worldgen datapack, which
 # supports up to 26.2; LATEST once auto-upgraded the server and it
@@ -11,12 +14,26 @@ minecraft_backup_image: itzg/mc-backup:latest
 # Upgrade only when Trek and the players' launchers support the new version,
 # and take a fresh backup first.
 minecraft_version: "26.2"
-minecraft_type: PAPER
-minecraft_online_mode: false
-minecraft_memory: 2G
-# Anything else for the server container (MOTD, DIFFICULTY, ...), as
-# itzg/minecraft-server environment variables.
+
+# Server settings, as itzg/minecraft-server environment variables.
+# VERSION, RCON_PASSWORD and TZ are set by the template.
+minecraft_env:
+  EULA: "TRUE"
+  TYPE: PAPER
+  MEMORY: 4G            # Java heap
+  USE_AIKAR_FLAGS: "TRUE"
+  ONLINE_MODE: "FALSE"
+  ENABLE_WHITELIST: "FALSE"
+  WHITELIST: Exilio
+  VIEW_DISTANCE: "8"
+  SIMULATION_DISTANCE: "6"
+# Per-host additions or overrides, merged over minecraft_env.
 minecraft_extra_env: {}
+
+# Container memory caps. CasaOS's default (all RAM, i.e. no real limit),
+# kept as-is for now; to be lowered later (heap 4G + JVM overhead).
+minecraft_memory_limit: "8208252928"
+minecraft_backup_memory_limit: "8208252928"
 
 # Backups go to the NVMe, so they never share a disk with the world.
 minecraft_backup_dir: /mnt/data/backups/minecraft

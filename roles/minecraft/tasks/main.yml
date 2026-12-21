@@ -53,7 +53,7 @@
     name: docker
     tasks_from: log_rotation
   vars:
-    docker_log_containers: [minecraft, mc-backup]
+    docker_log_containers: [minecraft, minecraft-backups]
 
 - name: Minecraft containers are up
   community.docker.docker_compose_v2:

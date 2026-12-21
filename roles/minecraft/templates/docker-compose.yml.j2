@@ -1,41 +1,93 @@
 # Managed by Ansible (minecraft role) - edit the template, not this file.
-# The RCON password comes from .env, next to this file.
+# CasaOS format (x-casaos block) so the "Minecraft Server" tile keeps
+# working. The RCON password comes from .env, next to this file.
+name: minecraft
 services:
-  minecraft:
-    container_name: minecraft
-    image: {{ minecraft_image }}
-    ports:
-      - "{{ minecraft_port }}:25565"
-    environment:
-      EULA: "TRUE"
-      TYPE: {{ minecraft_type }}
-      # Pinned: see roles/minecraft/defaults/main.yml before changing.
-      VERSION: "{{ minecraft_version }}"
-      ONLINE_MODE: "{{ minecraft_online_mode | string | upper }}"
-      MEMORY: {{ minecraft_memory }}
-      TZ: {{ timezone }}
-      ENABLE_RCON: "true"
-      RCON_PASSWORD: ${RCON_PASSWORD}
-{% for key, value in minecraft_extra_env | dictsort %}
-      {{ key }}: "{{ value }}"
+    backups:
+        cpu_shares: 90
+        command: []
+        container_name: minecraft-backups
+        depends_on:
+            minecraft:
+                condition: service_started
+                required: true
+        deploy:
+            resources:
+                limits:
+                    memory: "{{ minecraft_backup_memory_limit }}"
+        environment:
+            BACKUP_INTERVAL: {{ minecraft_backup_interval }}
+            INITIAL_DELAY: {{ minecraft_backup_initial_delay }}
+            PRUNE_BACKUPS_DAYS: "{{ minecraft_backup_prune_days }}"
+            RCON_HOST: minecraft
+            RCON_PASSWORD: ${RCON_PASSWORD}
+            TZ: {{ timezone }}
+        hostname: minecraft-backups
+        image: {{ minecraft_backup_image }}
+        labels:
+            icon: {{ minecraft_icon }}
+        networks:
+            default: null
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: {{ minecraft_dir }}/data
+              target: /data
+              read_only: true
+              bind:
+                create_host_path: true
+            - type: bind
+              source: {{ minecraft_backup_dir }}
+              target: /backups
+              bind:
+                create_host_path: true
+    minecraft:
+        cpu_shares: 90
+        command: []
+        container_name: minecraft
+        deploy:
+            resources:
+                limits:
+                    memory: "{{ minecraft_memory_limit }}"
+        environment:
+{% for key, value in (minecraft_env | combine(minecraft_extra_env)) | dictsort %}
+            {{ key }}: "{{ value }}"
 {% endfor %}
-    volumes:
-      - ./data:/data
-    restart: unless-stopped
-
-  backups:
-    container_name: mc-backup
-    image: {{ minecraft_backup_image }}
-    depends_on:
-      - minecraft
-    environment:
-      BACKUP_INTERVAL: {{ minecraft_backup_interval }}
-      INITIAL_DELAY: {{ minecraft_backup_initial_delay }}
-      PRUNE_BACKUPS_DAYS: {{ minecraft_backup_prune_days }}
-      RCON_HOST: minecraft
-      RCON_PASSWORD: ${RCON_PASSWORD}
-      TZ: {{ timezone }}
-    volumes:
-      - ./data:/data:ro
-      - {{ minecraft_backup_dir }}:/backups
-    restart: unless-stopped
+            # Pinned: see roles/minecraft/defaults/main.yml before changing.
+            VERSION: "{{ minecraft_version }}"
+            RCON_PASSWORD: ${RCON_PASSWORD}
+            TZ: {{ timezone }}
+        hostname: minecraft
+        image: {{ minecraft_image }}
+        labels:
+            icon: {{ minecraft_icon }}
+        networks:
+            default: null
+        ports:
+            - mode: ingress
+              target: 25565
+              published: "{{ minecraft_port }}"
+              protocol: tcp
+        restart: unless-stopped
+        stdin_open: true
+        tty: true
+        volumes:
+            - type: bind
+              source: {{ minecraft_dir }}/data
+              target: /data
+              bind:
+                create_host_path: true
+networks:
+    default:
+        name: minecraft_default
+x-casaos:
+    author: self
+    category: self
+    hostname: ""
+    icon: {{ minecraft_icon }}
+    index: /
+    is_uncontrolled: false
+    port_map: ""
+    scheme: http
+    title:
+        custom: Minecraft Server
