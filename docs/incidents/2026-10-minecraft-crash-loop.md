@@ -20,7 +20,7 @@ The backup container needs RCON to pause saving and flush the world before it co
 
 ## How I found it
 
-Nothing told me. There was no alert on the Minecraft port and no check on backup age, so I only found out on 2026-10-15.
+Nothing told me. I hadn't played for a few days, and when I tried to join on 2026-10-15 the server was down. There was no alert on the Minecraft port and no check on backup age, and this was before I had central logging, so the only way to find out was to try to play.
 
 ## Fix
 

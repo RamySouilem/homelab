@@ -22,6 +22,9 @@ It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done 
 | ![Offline world map](docs/images/world-map.png) | ![Kiwix](docs/images/kiwix.png) |
 | An offline world map (MapLibre + Protomaps) | Offline Wikipedia and iFixit with Kiwix |
 
+![Minecraft world](docs/images/minecraft.jpg)
+*The Minecraft server, a Paper world with the Trek world-generation datapack*
+
 ## What's on it
 
 - **Hardware:** ASUS X541U, 2 cores, 8 GB RAM, a 500 GB HDD for the OS and a 512 GB NVMe over USB for backups and data
