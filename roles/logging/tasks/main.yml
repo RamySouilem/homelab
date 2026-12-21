@@ -123,3 +123,6 @@
     - logging_tailscale_serve
     - (logging_grafana_port | string) not in
       ((logging_serve_status.stdout | default('{}', true) | from_json).TCP | default({}))
+
+- name: Grafana MCP server (read-only access for AI agents)
+  ansible.builtin.include_tasks: mcp.yml
