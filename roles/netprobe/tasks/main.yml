@@ -31,3 +31,5 @@
     enabled: true
     state: started
     daemon_reload: true
+  # In --check the unit file isn't written yet, so systemd can't find it
+  ignore_errors: "{{ ansible_check_mode }}"
