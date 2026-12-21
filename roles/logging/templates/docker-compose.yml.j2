@@ -55,6 +55,7 @@ services:
     ports:
       - "127.0.0.1:{{ logging_grafana_port }}:3000"
     environment:
+      GOMEMLIMIT: {{ logging_grafana_gomemlimit }}
       GF_SERVER_ROOT_URL: http://debian:{{ logging_grafana_port }}/
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}

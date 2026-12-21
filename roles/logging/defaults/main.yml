@@ -21,7 +21,9 @@ logging_loki_memory_limit: 256M
 logging_loki_gomemlimit: 200MiB
 logging_alloy_memory_limit: 160M
 logging_alloy_gomemlimit: 128MiB
-logging_grafana_memory_limit: 192M
+# Grafana 13 needs ~350 MB just to start (measured 2026-12-21); 192M crash-looped.
+logging_grafana_memory_limit: 512M
+logging_grafana_gomemlimit: 400MiB
 
 # Grafana listens on loopback only; `tailscale serve` exposes it on the
 # tailnet as http://debian:<port>/. Nothing is published on the LAN.

@@ -136,7 +136,7 @@ flowchart LR
 | `docker` | Docker CE and the Compose plugin from Docker's official apt repository, adopting the existing install rather than reinstalling it | Applied, idempotent |
 | `maps` | The offline world map: templated Compose file (kept in CasaOS's format so its dashboard tile still works), a check that the map data exists before deploying, and the container managed with `docker_compose_v2` | Applied, idempotent |
 | `home_assistant` | Home Assistant in Docker with host networking and a 1 GB memory limit: creates its folders, templates the Compose file, starts the container. Home Assistant's own configuration (dashboards, devices) stays its own state, so Ansible and the web UI never fight over the same files | Applied |
-| `logging` | Central logs: Grafana Alloy collects the systemd journal and every Docker container's output into Loki (30-day retention, data on the NVMe), with Grafana on top. Memory-capped (about 600 MB ceiling in total), no ports on the LAN; Grafana is reachable only over Tailscale through `tailscale serve`. Refuses to deploy if the NVMe isn't mounted | New |
+| `logging` | Central logs: Grafana Alloy collects the systemd journal and every Docker container's output into Loki (30-day retention, data on the NVMe), with Grafana on top and two dashboards provisioned from the repo (a health overview and a log explorer). Memory-capped (about 930 MB ceiling in total, ~600 MB in real use), no ports on the LAN; Grafana is reachable only over Tailscale through `tailscale serve`. Refuses to deploy if the NVMe isn't mounted | New |
  
 ### What the Ansible setup is still missing
  
