@@ -22,7 +22,15 @@
     group: "{{ admin_user }}"
     mode: "0644"
 
+- name: Find containers that predate log rotation
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: log_rotation
+  vars:
+    docker_log_containers: [offline-map]
+
 - name: Map container is up
   community.docker.docker_compose_v2:
     project_src: "{{ maps_dir }}"
     state: present
+    recreate: "{{ 'always' if docker_log_stale else 'auto' }}"

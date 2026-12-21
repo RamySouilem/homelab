@@ -1,0 +1,30 @@
+---
+# Shared by the compose app roles:
+#
+#   - name: Find containers that predate log rotation
+#     ansible.builtin.include_role:
+#       name: docker
+#       tasks_from: log_rotation
+#     vars:
+#       docker_log_containers: [minecraft, mc-backup]
+#
+# Docker applies the log rotation in daemon.json only to containers created
+# after it was set. A container whose log config has no max-size is older
+# than that, and needs one recreate to pick it up. The result is in
+# docker_log_stale (names of such containers); pass
+# recreate: "{{ 'always' if docker_log_stale else 'auto' }}" to compose.
+# Once every container is recreated, the list is empty and nothing restarts.
+- name: Read the containers' log settings
+  community.docker.docker_container_info:
+    name: "{{ item }}"
+  loop: "{{ docker_log_containers }}"
+  register: docker_log_info
+
+- name: List containers still using unrotated logs
+  ansible.builtin.set_fact:
+    docker_log_stale: >-
+      {{ docker_log_info.results
+         | selectattr('exists')
+         | rejectattr('container.HostConfig.LogConfig.Config.max-size', 'defined')
+         | map(attribute='item')
+         | list }}
