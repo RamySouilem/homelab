@@ -96,7 +96,7 @@
       "type": "stat",
       "id": 3,
       "title": "Container errors",
-      "description": "Docker container lines that contain error, exception, fatal, severe or panic.",
+      "description": "Docker container lines Loki detects as error, critical or fatal (from the line's own level). Ignores Grafana 13's harmless 501 on its quotas API.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -114,7 +114,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"docker\"} |~ `(?i)\\b(error|exception|fatal|severe|panic)\\b` !~ `level=(info|debug)` [$__range]))",
+          "expr": "sum(count_over_time({job=\"docker\"} | detected_level=~\"error|critical|fatal\" != `quotas.grafana.app` [$__range]))",
           "queryType": "instant",
           "editorMode": "code"
         }
@@ -585,7 +585,7 @@
       "type": "logs",
       "id": 13,
       "title": "Container errors",
-      "description": "Container lines containing error, exception, fatal, severe or panic.",
+      "description": "Container lines Loki detects as error, critical or fatal. Ignores Grafana 13's harmless 501 on its quotas API.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -603,7 +603,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "{job=\"docker\"} |~ `(?i)\\b(error|exception|fatal|severe|panic)\\b` !~ `level=(info|debug)`",
+          "expr": "{job=\"docker\"} | detected_level=~\"error|critical|fatal\" != `quotas.grafana.app`",
           "queryType": "range",
           "editorMode": "code"
         }

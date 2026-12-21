@@ -17,6 +17,9 @@
     - "{{ logging_dir }}/grafana-provisioning/datasources"
     - "{{ logging_dir }}/grafana-provisioning/dashboards"
     - "{{ logging_dir }}/grafana-provisioning/dashboards/json"
+    # Empty, but Grafana logs an error at every start if they're missing
+    - "{{ logging_dir }}/grafana-provisioning/plugins"
+    - "{{ logging_dir }}/grafana-provisioning/alerting"
 
 - name: Log data parent folder
   ansible.builtin.file:

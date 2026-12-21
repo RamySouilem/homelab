@@ -15,6 +15,10 @@ logging_data_dir: "{{ logging_data_mount }}/logging"
 # How long Loki keeps logs before the compactor deletes them.
 logging_retention: 720h  # 30 days
 
+# Alloy drops container lines older than this before sending them. Must stay
+# under Loki's reject_old_samples_max_age (default 168h = 7 days).
+logging_max_backfill_age: 160h
+
 # Hard memory caps (the box has 8 GB). GOMEMLIMIT makes the Go runtime
 # collect garbage before it hits the cap instead of being OOM-killed.
 logging_loki_memory_limit: 256M
