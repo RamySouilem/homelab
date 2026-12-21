@@ -15,3 +15,9 @@ base_packages:
 # zram: compressed swap in RAM, to stretch the 8 GB
 base_zram_algo: zstd
 base_zram_percent: 50
+
+# Extra groups for the admin user: read system logs without sudo
+# (adm: /var/log files, systemd-journal: the whole journal)
+base_admin_groups:
+  - adm
+  - systemd-journal

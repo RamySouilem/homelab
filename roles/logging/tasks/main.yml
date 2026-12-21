@@ -1,0 +1,105 @@
+---
+- name: Stop if the data drive isn't mounted (logs would fill the OS disk)
+  ansible.builtin.assert:
+    that: logging_data_mount in (ansible_facts.mounts | map(attribute='mount') | list)
+    fail_msg: "{{ logging_data_mount }} is not mounted - plug in / mount the NVMe before deploying logging."
+
+- name: Logging config folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
+  loop:
+    - "{{ logging_dir }}"
+    - "{{ logging_dir }}/grafana-provisioning"
+    - "{{ logging_dir }}/grafana-provisioning/datasources"
+
+- name: Log data parent folder
+  ansible.builtin.file:
+    path: "{{ logging_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Log data folders, owned by each container's user
+  ansible.builtin.file:
+    path: "{{ logging_data_dir }}/{{ item.name }}"
+    state: directory
+    owner: "{{ item.uid }}"
+    group: "{{ item.uid }}"
+    mode: "0750"
+  loop:
+    - { name: loki, uid: "{{ logging_loki_uid }}" }
+    - { name: grafana, uid: "{{ logging_grafana_uid }}" }
+    - { name: alloy, uid: 0 }
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Loki config
+  ansible.builtin.template:
+    src: loki.yaml.j2
+    dest: "{{ logging_dir }}/loki.yaml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+  notify: Restart loki
+
+- name: Alloy config
+  ansible.builtin.template:
+    src: config.alloy.j2
+    dest: "{{ logging_dir }}/config.alloy"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+  notify: Restart alloy
+
+- name: Grafana data source (Loki)
+  ansible.builtin.template:
+    src: grafana-datasources.yaml.j2
+    dest: "{{ logging_dir }}/grafana-provisioning/datasources/loki.yaml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+  notify: Restart grafana
+
+- name: Grafana secrets (.env, read by Compose)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ logging_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Logging compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ logging_dir }}/docker-compose.yml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+
+- name: Logging containers are up
+  community.docker.docker_compose_v2:
+    project_src: "{{ logging_dir }}"
+    state: present
+
+- name: Read the current Tailscale Serve config
+  ansible.builtin.command: tailscale serve status --json
+  register: logging_serve_status
+  changed_when: false
+  check_mode: false
+  when: logging_tailscale_serve
+
+- name: Expose Grafana on the tailnet only (http://debian:{{ logging_grafana_port }}/)
+  ansible.builtin.command: >-
+    tailscale serve --bg --http={{ logging_grafana_port }}
+    http://127.0.0.1:{{ logging_grafana_port }}
+  changed_when: true
+  when:
+    - logging_tailscale_serve
+    - (logging_grafana_port | string) not in
+      ((logging_serve_status.stdout | default('{}', true) | from_json).TCP | default({}))

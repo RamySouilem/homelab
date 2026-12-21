@@ -136,6 +136,7 @@ flowchart LR
 | `docker` | Docker CE and the Compose plugin from Docker's official apt repository, adopting the existing install rather than reinstalling it | Applied, idempotent |
 | `maps` | The offline world map: templated Compose file (kept in CasaOS's format so its dashboard tile still works), a check that the map data exists before deploying, and the container managed with `docker_compose_v2` | Applied, idempotent |
 | `home_assistant` | Home Assistant in Docker with host networking and a 1 GB memory limit: creates its folders, templates the Compose file, starts the container. Home Assistant's own configuration (dashboards, devices) stays its own state, so Ansible and the web UI never fight over the same files | Applied |
+| `logging` | Central logs: Grafana Alloy collects the systemd journal and every Docker container's output into Loki (30-day retention, data on the NVMe), with Grafana on top. Memory-capped (about 600 MB ceiling in total), no ports on the LAN; Grafana is reachable only over Tailscale through `tailscale serve`. Refuses to deploy if the NVMe isn't mounted | New |
  
 ### What the Ansible setup is still missing
  
@@ -149,7 +150,7 @@ Roughly in the order I plan to tackle it:
 - [ ] **`network`, `adguard`, `tailscale`, `playit`**: the risky ones, since a mistake here takes the house offline. These wait until I have a proper test target, probably container-based.
 - [ ] **Off-server backups with restic**, encrypted and deduplicated, with failure alerts. Two drives in the same laptop protect against a dead disk, not against theft, fire or a power surge.
 - [ ] **A full rebuild drill**: a blank machine becoming a working copy of the server, timed and written up here.
-- [ ] Smaller cleanups: remove the desktop packages that came with the install, let my user read system logs without `sudo`, pin Home Assistant's image to a version instead of `stable`, and move the Docker repository task from the deprecated `apt_repository` module to `deb822_repository`.
+- [ ] Smaller cleanups: remove the desktop packages that came with the install, pin Home Assistant's image to a version instead of `stable`, and move the Docker repository task from the deprecated `apt_repository` module to `deb822_repository`.
 ## Other projects on this server
  
 These run on the same box, and each one will get its own Ansible role once it exists.
@@ -182,7 +183,8 @@ Self-hosted files and photos on the NVMe drive, reachable from my devices over T
 │   ├── security/
 │   ├── docker/
 │   ├── maps/
-│   └── home_assistant/
+│   ├── home_assistant/
+│   └── logging/
 ├── collections/requirements.yml # Ansible collections the roles depend on
 └── .github/workflows/           # CI: lint.yml, secret-scan.yml
 ```

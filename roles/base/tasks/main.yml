@@ -6,6 +6,12 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Let the admin user read system logs without sudo
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: "{{ base_admin_groups }}"
+    append: true
+
 - name: Set timezone
   community.general.timezone:
     name: "{{ timezone }}"

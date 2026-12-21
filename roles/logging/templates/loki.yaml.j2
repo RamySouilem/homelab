@@ -1,0 +1,59 @@
+# Managed by Ansible (logging role) - edit the template, not this file
+# Single-process Loki with local filesystem storage, sized for one small host.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  replication_factor: 1
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: {{ logging_retention }}
+  ingestion_rate_mb: 4
+  ingestion_burst_size_mb: 8
+  max_query_parallelism: 2
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: filesystem
+
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 32
+
+querier:
+  max_concurrent: 2
+
+pattern_ingester:
+  enabled: false
+
+analytics:
+  reporting_enabled: false
