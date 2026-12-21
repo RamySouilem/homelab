@@ -1,13 +1,31 @@
 # homelab
- 
+
+[![Lint](https://github.com/RamySouilem/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/RamySouilem/homelab/actions/workflows/lint.yml)
+[![Secret scan](https://github.com/RamySouilem/homelab/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/RamySouilem/homelab/actions/workflows/secret-scan.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Ansible code for my home server: an old ASUS laptop running Debian that handles DNS and DHCP for the whole house, plus a handful of self-hosted services.
- 
+
 I built the server by hand first. This repo is me turning that into code, so the machine can be rebuilt from a fresh Debian install with one command instead of from memory and old notes.
- 
+
 ```
 ansible-playbook site.yml --ask-vault-pass -K
 ```
- 
+
+## At a glance
+
+| | |
+|---|---|
+| **What it is** | A real, in-use server that the whole household depends on for internet access, described as code |
+| **Infrastructure as code** | Ansible roles that are idempotent (a second run changes nothing), with per-host variables and no hard-coded machine details |
+| **Linux and networking** | Debian 13, systemd, `ufw` firewall with a LAN allow-list, fail2ban, key-only SSH, DNS and DHCP for the LAN, Tailscale VPN and exit node |
+| **Containers** | Docker Compose services deployed from templates, with memory limits and a deliberate choice of host networking where the firewall needs to see the traffic |
+| **Security** | Secrets encrypted with `ansible-vault`, CI secret scanning on every push, no ports open to the internet |
+| **CI** | GitHub Actions runs `ansible-lint` (production profile), a playbook syntax check and `gitleaks` |
+| **Operations** | Dry runs before every change, drift detection, a documented rollback for the network, and a write-up of real outages and what they taught me |
+
+The most useful parts to read are [How I keep it from breaking the house](#how-i-keep-it-from-breaking-the-house) and [Things I learned the hard way](#things-i-learned-the-hard-way).
+
 ## The machine
  
 | | |
@@ -26,6 +44,7 @@ What runs on it:
 - **An offline world map** (MapLibre and Protomaps, served by nginx)
 - **Home Assistant**: a smart-home dashboard, currently driving a WiZ smart lamp entirely over the LAN (no vendor cloud in the loop)
 - **Uptime Kuma**: monitoring, with alerts sent to a Telegram bot
+
 Because this box hands out IP addresses and answers DNS for the household, a bad change takes everyone offline, not just the server. Most of the safety habits below come from that.
  
 ```mermaid
@@ -40,6 +59,71 @@ flowchart LR
     S --> UK["Uptime Kuma"]
     AG --> House["Every device in the house"]
     HA -- "local UDP" --> Lamp["WiZ smart lamp"]
+```
+
+### Network and trust boundaries
+
+Nothing on the server is reachable from the internet. Remote access goes through Tailscale, and the only public service, Minecraft, is reached through an outbound playit.gg tunnel, so the router has no port forwards at all.
+
+```mermaid
+flowchart TB
+    Internet(("Internet"))
+    Me["My phone and laptop<br/>away from home"]
+    Players["Minecraft players"]
+    Playit["playit.gg"]
+
+    Internet --- Router["ISP router<br/>DHCP off, no port forwards"]
+    Me -- "Tailscale (WireGuard)" --> TS
+    Players --> Playit
+    Playit -. "tunnel opened from inside" .-> PL
+
+    subgraph LAN["Home LAN 192.168.100.0/24"]
+        Router
+        Devices["Phones, PCs, TV"]
+        Lamp["WiZ lamp"]
+        subgraph Server["Debian server 192.168.100.10"]
+            UFW{"ufw<br/>default deny"}
+            TS["tailscale0<br/>trusted, exit node"]
+            AG["AdGuard Home<br/>DNS + DHCP"]
+            HA["Home Assistant<br/>port 8123"]
+            PL["playit agent"]
+            Apps["Docker apps<br/>Minecraft, Kiwix, map, Uptime Kuma"]
+        end
+    end
+
+    Devices -- "DNS, DHCP, SSH, web UIs<br/>LAN allow-list only" --> UFW
+    Lamp -- "state updates, UDP 38900<br/>only from the lamp's IP" --> UFW
+    UFW --> AG
+    UFW --> HA
+    TS --> Apps
+    PL --> Apps
+    Devices -. "published Docker ports skip ufw<br/>(on the fix list below)" .-> Apps
+    Server -- "upstream DNS, updates" --> Router
+```
+
+### Storage and backups
+
+Two drives back each other up, so no backup ever lives on the same disk as the data it protects. Solid lines run today; dashed lines are planned (see the list below).
+
+```mermaid
+flowchart LR
+    subgraph HDD["500 GB HDD (OS disk)"]
+        OS["Debian and service configs"]
+        MCW["Minecraft world"]
+        Static["Kiwix library and map tiles<br/>re-downloadable, not backed up"]
+        CloudCopy["Copy of cloud/"]
+    end
+    subgraph NVMe["512 GB NVMe over USB, /mnt/data"]
+        MCB["backups/minecraft<br/>daily, 7 days kept"]
+        CFG["backups/hdd and backups/adguard"]
+        Cloud["cloud/ (future)"]
+    end
+    Offsite[("Off-site, restic<br/>encrypted")]
+
+    MCW -- "daily, via RCON" --> MCB
+    OS -.->|"nightly (planned)"| CFG
+    Cloud -. "nightly" .-> CloudCopy
+    NVMe -. "planned" .-> Offsite
 ```
  
 ## What Ansible manages so far
@@ -100,7 +184,7 @@ Self-hosted files and photos on the NVMe drive, reachable from my devices over T
 │   ├── maps/
 │   └── home_assistant/
 ├── collections/requirements.yml # Ansible collections the roles depend on
-└── .github/workflows/lint.yml   # CI
+└── .github/workflows/           # CI: lint.yml, secret-scan.yml
 ```
  
 Anything that differs between machines, such as the network interface name or IP addresses, lives in `host_vars`, never inside a role. The real server's interface is `enp2s0f2`, and a test machine's won't be, so hard-coding it would break the first rebuild.
@@ -133,9 +217,25 @@ ansible-playbook site.yml --diff --ask-vault-pass -K           # apply it
 - **The second run must change nothing.** If running the playbook twice reports `changed=0` the second time, the role describes a state rather than a list of commands. Every applied role passes this check.
 - **Drift shows up on its own.** Re-running the dry run after making changes by hand tells me whether I touched anything Ansible owns.
 - **Secrets never sit in Git in plain text.** `vault.yml` is committed encrypted. The vault password lives in my password manager, not in the repo.
-- **CI lints every push.** GitHub Actions runs `ansible-lint` (production profile) and a syntax check. It needs no secrets and never touches the server.
+- **CI checks every push.** GitHub Actions runs `ansible-lint` (production profile), a syntax check and a `gitleaks` scan of the full history for anything that looks like a secret. It needs no secrets of its own and never touches the server.
 - **SSH changes are validated before they're installed.** The SSH config is checked with `sshd -t` before it replaces anything, and I keep a second SSH session open while testing a new login, in case I need to undo it.
 - **There's always a rollback for the network.** If the server goes down, turning DHCP back on in the ISP router brings the house back online while I fix things.
+
+Every change follows the same path:
+
+```mermaid
+flowchart LR
+    Edit["Edit a role"] --> Lint["ansible-lint<br/>locally"]
+    Lint --> Push["Push"]
+    Push --> CI["CI: lint, syntax check,<br/>secret scan"]
+    CI --> Dry["Dry run on the server<br/>--check --diff"]
+    Dry --> Read{"Diff looks<br/>right?"}
+    Read -- "no" --> Edit
+    Read -- "yes" --> Apply["Apply"]
+    Apply --> Again["Run again:<br/>changed=0?"]
+    Again -- "no" --> Edit
+```
+
 I don't have a test VM yet. VirtualBox installs kept hanging on my Windows 11 Home laptop, where it has to run on top of WSL2's hypervisor. For low-risk roles, dry runs on the live server are a reasonable substitute. For the network and AdGuard roles they aren't, and those wait until I have a container-based test target.
  
 ## Things I learned the hard way
