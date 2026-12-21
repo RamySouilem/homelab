@@ -132,10 +132,18 @@
     group: "{{ admin_user }}"
     mode: "0644"
 
+- name: Find containers that predate log rotation
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: log_rotation
+  vars:
+    docker_log_containers: [loki, alloy, grafana]
+
 - name: Logging containers are up
   community.docker.docker_compose_v2:
     project_src: "{{ logging_dir }}"
     state: present
+    recreate: "{{ 'always' if docker_log_stale else 'auto' }}"
 
 - name: Read the current Tailscale Serve config
   ansible.builtin.command: tailscale serve status --json

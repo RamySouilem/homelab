@@ -116,12 +116,20 @@
         group: "{{ admin_user }}"
         mode: "0644"
 
-    # Compose doesn't notice a changed env_file, so recreate when it changes.
+    - name: Find containers that predate log rotation
+      ansible.builtin.include_role:
+        name: docker
+        tasks_from: log_rotation
+      vars:
+        docker_log_containers: [grafana-mcp]
+
+    # Compose doesn't notice a changed env_file, so recreate when it changes
+    # (or once, for log rotation).
     - name: MCP container is up
       community.docker.docker_compose_v2:
         project_src: "{{ logging_mcp_dir }}"
         state: present
-        recreate: "{{ 'always' if logging_mcp_env is changed else 'auto' }}"
+        recreate: "{{ 'always' if logging_mcp_env is changed or docker_log_stale else 'auto' }}"
 
     - name: Expose the MCP server on the tailnet only, port {{ logging_mcp_port }}
       ansible.builtin.command: >-

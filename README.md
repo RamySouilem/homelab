@@ -81,9 +81,11 @@ flowchart TB
 | `power` | Stops the laptop from sleeping when the lid closes, keeps the Ethernet chip awake, and runs a watchdog that resets the link if the router stops answering |
 | `security` | Key-only SSH, fail2ban, and a `ufw` firewall that allows the LAN and Tailscale and denies everything else |
 | `storage` | The NVMe data drive: fstab entry by UUID with `nofail`, USB power rule, folder layout, a weekly AdGuard config backup and a nightly backup of the HDD's configs onto it, plus Telegram alerts if the drive goes missing, Minecraft backups stop or SMART looks bad. It never partitions or formats a disk |
-| `docker` | Docker CE from Docker's own repo, taking over the existing install |
+| `docker` | Docker CE from Docker's own repo, taking over the existing install. Its log rotation only reaches containers created afterwards, so each app role recreates an older container once |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
+| `kiwix` | Offline Wikipedia and iFixit. Stops before deploying if a ZIM is missing or a download is unfinished, since one broken file crashes the whole library |
+| `minecraft` | Paper with the version pinned (a surprise upgrade once broke the world's datapack) and daily backups to the NVMe over RCON, password from the vault. Stops if the world folder is missing instead of generating a new one |
 | `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
 | `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale. A "Network drops" dashboard and a Telegram alert sit on top of `netprobe` |
 

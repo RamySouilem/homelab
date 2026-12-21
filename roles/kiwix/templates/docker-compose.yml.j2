@@ -1,0 +1,16 @@
+# Managed by Ansible (kiwix role) - edit the template, not this file
+services:
+  kiwix:
+    container_name: kiwix
+    image: {{ kiwix_image }}
+    # Serve every ZIM in the folder (the image expands the pattern).
+    command: "*.zim"
+    ports:
+      - "{{ kiwix_port }}:8080"
+    volumes:
+      - {{ kiwix_zim_dir }}:/data:ro
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: {{ kiwix_memory_limit }}

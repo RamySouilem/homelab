@@ -1,0 +1,62 @@
+---
+- name: Stop if the RCON password isn't in the vault
+  ansible.builtin.assert:
+    that: minecraft_rcon_password | default('') | length > 0
+    fail_msg: >-
+      vault_minecraft_rcon_password is missing from group_vars/all/vault.yml
+      (mc-backup needs RCON to pause saving while it copies the world).
+  no_log: true
+
+- name: Check the world is in place
+  ansible.builtin.stat:
+    path: "{{ minecraft_dir }}/data/world"
+    get_checksum: false
+    get_mime: false
+  register: minecraft_world
+
+# Starting without the world would generate a brand-new one.
+- name: Stop if the world is missing (restore it from backup first)
+  ansible.builtin.assert:
+    that: minecraft_world.stat.isdir | default(false)
+    fail_msg: >-
+      No world in {{ minecraft_dir }}/data/world. Restore it from
+      {{ minecraft_backup_dir }} before deploying, or Minecraft makes a new one.
+
+# Backups land on the NVMe: refuse to fill the HDD's mount point instead.
+- name: Check the data drive is mounted
+  ansible.builtin.command: mountpoint -q /mnt/data
+  changed_when: false
+  check_mode: false
+
+# The secret lives in .env (root and ramy only), so --diff on the compose
+# file never prints it. Compose reads .env from the project folder.
+- name: Minecraft secrets
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ minecraft_dir }}/.env"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0600"
+  diff: false
+
+- name: Minecraft compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ minecraft_dir }}/docker-compose.yml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+    backup: true
+
+- name: Find containers that predate log rotation
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: log_rotation
+  vars:
+    docker_log_containers: [minecraft, mc-backup]
+
+- name: Minecraft containers are up
+  community.docker.docker_compose_v2:
+    project_src: "{{ minecraft_dir }}"
+    state: present
+    recreate: "{{ 'always' if docker_log_stale else 'auto' }}"

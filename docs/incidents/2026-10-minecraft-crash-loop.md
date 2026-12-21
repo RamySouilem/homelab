@@ -41,7 +41,7 @@ Nothing told me. I hadn't played for a few days, and when I tried to join on 202
 - [x] Container logs now go to Loki and Grafana, so a crash loop is easy to see when I look.
 - [ ] An Uptime Kuma check on port 25565 that alerts to Telegram.
 - [ ] An alert when the newest backup is more than about 26 hours old.
-- [ ] A Minecraft Ansible role, so the pinned version lives in the repo instead of only on the server.
+- [x] A Minecraft Ansible role, so the pinned version lives in the repo instead of only on the server.
 
 The last three are on the [roadmap](../roadmap.md).
 

@@ -1,0 +1,13 @@
+---
+# Kiwix: offline Wikipedia and iFixit. The ZIM files are bulk data, not
+# Ansible's job: they're downloaded by hand into kiwix_zim_dir and stay on
+# the HDD (re-downloadable, so not backed up).
+kiwix_dir: "{{ apps_root }}/kiwix"
+kiwix_zim_dir: "{{ kiwix_dir }}/zim"
+kiwix_port: "{{ port_kiwix }}"
+kiwix_image: ghcr.io/kiwix/kiwix-serve:latest
+kiwix_memory_limit: 1G
+# The run stops if any of these is missing from kiwix_zim_dir.
+kiwix_zims:
+  - wikipedia_en_all_maxi_2026-08.zim
+  - ifixit_en_all_2025-12.zim

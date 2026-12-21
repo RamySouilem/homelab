@@ -8,7 +8,7 @@ What's still done by hand, and what I'm planning next, roughly in order.
 - [x] **A `storage` role** for the NVMe: the fstab entry (by UUID, with `nofail` so a missing drive never blocks boot), the USB power rule, the folder layout and SMART monitoring. It never partitions or formats a disk.
 - [x] **Backups to the other drive.** A weekly copy of the AdGuard config and a nightly copy of the important HDD files onto the NVMe.
 - [ ] **Alerts I'm missing:** when Minecraft is down. (Missing data drive and stalled Minecraft backups now alert on Telegram via the `storage` role.)
-- [ ] **Roles for Kiwix and Minecraft**, with their secrets coming from the vault.
+- [x] **Roles for Kiwix and Minecraft**, with their secrets coming from the vault.
 - [ ] **`network`, `adguard`, `tailscale` and `playit`.** These are the risky ones, so they wait for a proper test target.
 - [ ] **Off-site backups with restic.** Two drives in one laptop don't help against theft or fire.
 - [ ] **A full rebuild drill:** a blank machine turned into a working copy of the server, timed and written up.
