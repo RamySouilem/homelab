@@ -21,9 +21,19 @@
     url_username: admin
     url_password: "{{ grafana_admin_password }}"
     force_basic_auth: true
-    status_code: 200
+    status_code: [200, 401]
   register: logging_mcp_sa_search
   check_mode: false
+
+# Grafana only reads the admin password from .env when it first creates its
+# database, so changing it in the UI leaves the vault value stale.
+- name: Stop if the vault's Grafana admin password is out of date
+  ansible.builtin.fail:
+    msg: >-
+      Grafana rejected the admin password from the vault (vault_grafana_admin_password).
+      If you changed it in the Grafana UI, put the new one in the vault with
+      `ansible-vault edit group_vars/all/vault.yml` and run the playbook again.
+  when: logging_mcp_sa_search.status == 401
 
 - name: Note the existing service account, if any
   ansible.builtin.set_fact:
