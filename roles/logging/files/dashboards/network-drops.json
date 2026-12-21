@@ -93,7 +93,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 5,
         "x": 0,
         "y": 1
       },
@@ -178,8 +178,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 6,
+        "w": 3,
+        "x": 5,
         "y": 1
       },
       "targets": [
@@ -233,7 +233,7 @@
     {
       "type": "stat",
       "id": 4,
-      "title": "Total downtime",
+      "title": "Downtime",
       "description": "Sum of all outage durations in the selected range (accurate to about 10 s each).",
       "datasource": {
         "type": "loki",
@@ -242,7 +242,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 10,
+        "x": 8,
         "y": 1
       },
       "targets": [
@@ -305,7 +305,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 14,
+        "x": 12,
         "y": 1
       },
       "targets": [
@@ -359,7 +359,7 @@
     {
       "type": "stat",
       "id": 6,
-      "title": "Kernel link drops",
+      "title": "Link drops",
       "description": "Every time the kernel saw the Ethernet carrier go away (r8169 \"Link is Down\"), including 2-second flaps too short for the probe to catch.",
       "datasource": {
         "type": "loki",
@@ -367,8 +367,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 18,
+        "w": 4,
+        "x": 16,
         "y": 1
       },
       "targets": [
@@ -430,8 +430,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 21,
+        "w": 4,
+        "x": 20,
         "y": 1
       },
       "targets": [
@@ -530,7 +530,7 @@
         "rowHeight": 0.8,
         "alignValue": "left",
         "legend": {
-          "showLegend": true,
+          "showLegend": false,
           "displayMode": "list",
           "placement": "bottom"
         },
