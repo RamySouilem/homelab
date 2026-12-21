@@ -5,9 +5,9 @@ What's still done by hand, and what I'm planning next, roughly in order.
 ## Still to move into Ansible
 
 - [ ] **Lock down Docker ports.** Published container ports skip `ufw`, so each one needs binding to the right address, for example `127.0.0.1` behind `tailscale serve` for anything that should be Tailscale-only.
-- [ ] **A `storage` role** for the NVMe: the fstab entry (by UUID, with `nofail` so a missing drive never blocks boot), the USB power rule, the folder layout and SMART monitoring. It must never partition or format a disk.
-- [ ] **Backups to the other drive.** A weekly copy of the AdGuard config and a nightly copy of the important HDD files onto the NVMe.
-- [ ] **Alerts I'm missing:** when the data drive isn't mounted, when Minecraft is down, and when its backups stop.
+- [x] **A `storage` role** for the NVMe: the fstab entry (by UUID, with `nofail` so a missing drive never blocks boot), the USB power rule, the folder layout and SMART monitoring. It never partitions or formats a disk.
+- [x] **Backups to the other drive.** A weekly copy of the AdGuard config and a nightly copy of the important HDD files onto the NVMe.
+- [ ] **Alerts I'm missing:** when Minecraft is down. (Missing data drive and stalled Minecraft backups now alert on Telegram via the `storage` role.)
 - [ ] **Roles for Kiwix and Minecraft**, with their secrets coming from the vault.
 - [ ] **`network`, `adguard`, `tailscale` and `playit`.** These are the risky ones, so they wait for a proper test target.
 - [ ] **Off-site backups with restic.** Two drives in one laptop don't help against theft or fire.
@@ -34,7 +34,7 @@ flowchart LR
     Offsite[("Off-site, restic<br/>encrypted")]
 
     MCW -- "daily, via RCON" --> MCB
-    OS -.->|"nightly (planned)"| CFG
+    OS -- "nightly" --> CFG
     Cloud -. "nightly" .-> CloudCopy
     NVMe -. "planned" .-> Offsite
 ```

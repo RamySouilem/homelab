@@ -1,0 +1,42 @@
+#!/bin/bash
+# Managed by Ansible (storage role) - edit the template, not this file.
+# Nightly copy of the important small files on the HDD (compose files,
+# .env files, app configs, /etc bits) onto the NVMe.
+#   backups/hdd/latest/          mirror of last night's state
+#   backups/hdd/changed/<date>/  files that run replaced or deleted,
+#                                kept {{ storage_hdd_keep_changed_days }} days
+# Holds secrets (.env files, AdGuard config): the folder is root only.
+set -uo pipefail
+
+MOUNT="{{ storage_mount }}"
+DEST="$MOUNT/backups/hdd"
+TODAY=$(date +%F)
+
+if ! mountpoint -q "$MOUNT"; then
+    echo "<3>$MOUNT is not mounted, skipping the HDD backup" >&2
+    exit 1
+fi
+
+umask 077
+mkdir -p "$DEST/latest" "$DEST/changed"
+chmod 0700 "$DEST"
+
+mapfile -t paths < <(grep -v -e '^#' -e '^[[:space:]]*$' /etc/hdd-backup.paths)
+
+# -R keeps full paths (latest/etc/fstab, latest/home/...). Missing paths
+# are skipped. Exit code 24 (a file vanished mid-copy) is harmless.
+rsync -aR --delete --delete-excluded --ignore-missing-args \
+    --exclude-from=/etc/hdd-backup.exclude \
+    --backup --backup-dir="$DEST/changed/$TODAY" \
+    --stats "${paths[@]}" "$DEST/latest/" \
+    | grep -E '^(Number of (regular )?files transferred|Total transferred file size)'
+rc=${PIPESTATUS[0]}
+if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then
+    echo "<3>rsync failed with exit code $rc" >&2
+    exit "$rc"
+fi
+
+find "$DEST/changed" -mindepth 1 -maxdepth 1 -type d \
+    -mtime +{{ storage_hdd_keep_changed_days }} -exec rm -rf -- {} +
+
+echo "backup ok, $(du -sh "$DEST/latest" | cut -f1) in latest/"

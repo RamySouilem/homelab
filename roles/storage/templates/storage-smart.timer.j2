@@ -1,0 +1,10 @@
+# Managed by Ansible (storage role) - edit the template, not this file.
+[Unit]
+Description=Weekly SMART check of the data drive
+
+[Timer]
+OnCalendar={{ storage_smart_schedule }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

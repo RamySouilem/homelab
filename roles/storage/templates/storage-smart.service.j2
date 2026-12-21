@@ -1,0 +1,13 @@
+# Managed by Ansible (storage role) - edit the template, not this file.
+[Unit]
+Description=SMART health check of the data drive
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/storage-check.sh smart
+EnvironmentFile=-/etc/default/storage-check
+StateDirectory=storage-check
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

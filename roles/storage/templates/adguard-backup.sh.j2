@@ -1,0 +1,29 @@
+#!/bin/bash
+# Managed by Ansible (storage role) - edit the template, not this file.
+# Weekly dated copy of the AdGuard Home config onto the NVMe, keeping the
+# newest {{ storage_adguard_keep }}. The file holds the admin password hash: root only.
+set -euo pipefail
+
+SRC="{{ storage_adguard_config }}"
+MOUNT="{{ storage_mount }}"
+DEST="$MOUNT/backups/adguard"
+KEEP={{ storage_adguard_keep }}
+
+if ! mountpoint -q "$MOUNT"; then
+    echo "<3>$MOUNT is not mounted, skipping the AdGuard backup" >&2
+    exit 1
+fi
+
+umask 077
+mkdir -p "$DEST"
+target="$DEST/AdGuardHome-$(date +%F).yaml"
+cp --preserve=timestamps "$SRC" "$target"
+echo "saved $target ($(stat -c %s "$target") bytes)"
+
+# Names sort by date; delete everything but the newest $KEEP.
+find "$DEST" -maxdepth 1 -name 'AdGuardHome-*.yaml' -printf '%f\n' \
+    | sort -r | tail -n +$((KEEP + 1)) \
+    | while read -r old; do
+        rm -f -- "$DEST/$old"
+        echo "pruned $old"
+    done

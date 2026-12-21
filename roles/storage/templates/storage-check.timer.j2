@@ -1,0 +1,10 @@
+# Managed by Ansible (storage role) - edit the template, not this file.
+[Unit]
+Description=Data drive and backup checks
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec={{ storage_check_interval }}
+
+[Install]
+WantedBy=timers.target
