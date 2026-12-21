@@ -1,0 +1,107 @@
+#!/bin/bash
+# Managed by Ansible (storage role) - edit the template, not this file.
+#
+#   storage-check.sh          is {{ storage_mount }} mounted, and is the newest
+#                             Minecraft backup younger than {{ storage_minecraft_backup_max_age_hours }} h?
+#   storage-check.sh smart    SMART health of the data drive
+#   storage-check.sh test     send a test Telegram message
+#
+# Logs one logfmt line per check to the journal (-> Loki), and sends a
+# Telegram message only when a check changes state: once when it breaks,
+# once when it's fixed. Sends straight to Telegram (not via Grafana)
+# because Loki's data lives on the very drive this watches.
+set -u
+
+MOUNT="{{ storage_mount }}"
+UUID="{{ storage_uuid }}"
+MC_BACKUPS="{{ storage_minecraft_backups }}"
+MC_MAX_AGE_H={{ storage_minecraft_backup_max_age_hours }}
+SMART_TYPE="{{ storage_smart_type }}"
+SMART_MAX_USED={{ storage_smart_max_used_percent }}
+STATE_DIR="${STATE_DIRECTORY:-/var/lib/storage-check}"
+HOST=$(hostname)
+
+telegram() {
+    if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+        echo "<4>no Telegram chat configured, alert only logged: $1"
+        return 0
+    fi
+    curl -sS --max-time 20 -o /dev/null \
+        --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+        --data-urlencode "text=$1" \
+        "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+        || echo "<4>Telegram send failed"
+}
+
+# report <check> <ok|fail> <message>: alert only when the state changes.
+# A failed Telegram send isn't retried; the journal still has the line.
+report() {
+    local check=$1 status=$2 msg=$3 file="$STATE_DIR/$1" prev
+    prev=$(cat "$file" 2>/dev/null || echo ok)
+    if [ "$status" = ok ]; then
+        echo "check=$check status=ok $msg"
+        [ "$prev" = fail ] && telegram "✅ $HOST: $check fixed. $msg"
+    else
+        echo "<3>check=$check status=fail $msg"
+        [ "$prev" = ok ] && telegram "⚠️ $HOST: $check failed. $msg"
+    fi
+    echo "$status" > "$file"
+}
+
+check_mount() {
+    # The UUID link vanishes when the USB drive drops off the bus, even if
+    # a stale mount is still listed; the ls catches a mount that hangs.
+    if mountpoint -q "$MOUNT" && [ -e "/dev/disk/by-uuid/$UUID" ] \
+        && timeout 10 ls "$MOUNT" >/dev/null 2>&1; then
+        report mount ok "msg=\"$MOUNT mounted\" free=$(df -h --output=avail "$MOUNT" | tail -1 | tr -d ' ')"
+        return 0
+    fi
+    report mount fail "msg=\"$MOUNT is NOT mounted (or the drive dropped off USB): backups have stopped and apps may be writing to the HDD. Check lsblk -f and sudo mount -a.\""
+    return 1
+}
+
+check_minecraft_backup() {
+    local newest age_h
+    newest=$(find "$MC_BACKUPS" -maxdepth 1 -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
+    if [ -z "$newest" ]; then
+        report minecraft_backup fail "msg=\"no Minecraft backups in $MC_BACKUPS\""
+        return
+    fi
+    age_h=$(( ($(date +%s) - ${newest%.*}) / 3600 ))
+    if [ "$age_h" -lt "$MC_MAX_AGE_H" ]; then
+        report minecraft_backup ok "age_h=$age_h"
+    else
+        report minecraft_backup fail "age_h=$age_h msg=\"newest Minecraft backup is ${age_h} h old: is the server or mc-backup down?\""
+    fi
+}
+
+check_smart() {
+    local source dev out used errors
+    source=$(findmnt -no SOURCE "$MOUNT") || {
+        report smart fail "msg=\"$MOUNT not mounted, can't find the drive\""
+        return
+    }
+    dev="/dev/$(lsblk -no PKNAME "$source" | head -1)"
+    out=$(smartctl -H -A -d "$SMART_TYPE" "$dev" 2>&1)
+    used=$(sed -n 's/^Percentage Used:[[:space:]]*\([0-9]*\)%.*/\1/p' <<<"$out")
+    errors=$(sed -n 's/^Media and Data Integrity Errors:[[:space:]]*\([0-9,]*\).*/\1/p' <<<"$out" | tr -d ,)
+    if ! grep -q 'PASSED' <<<"$out"; then
+        report smart fail "dev=$dev msg=\"SMART health is not PASSED, run: sudo smartctl -a -d $SMART_TYPE $dev\""
+    elif [ "${used:-0}" -ge "$SMART_MAX_USED" ]; then
+        report smart fail "dev=$dev used_pct=$used msg=\"drive wear past ${SMART_MAX_USED}%\""
+    elif [ "${errors:-0}" -gt 0 ]; then
+        report smart fail "dev=$dev media_errors=$errors msg=\"media errors reported\""
+    else
+        report smart ok "dev=$dev used_pct=${used:-?} media_errors=${errors:-?}"
+    fi
+}
+
+mkdir -p "$STATE_DIR"
+case "${1:-}" in
+    smart) check_smart ;;
+    test) telegram "🧪 $HOST: storage-check test message" && echo "test sent" ;;
+    "")
+        check_mount && check_minecraft_backup
+        ;;
+    *) echo "usage: $0 [smart|test]" >&2; exit 2 ;;
+esac

@@ -1,0 +1,14 @@
+# Managed by Ansible (storage role) - edit the template, not this file.
+[Unit]
+Description=Nightly backup of important HDD files to the NVMe
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hdd-backup.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths={{ storage_mount }}

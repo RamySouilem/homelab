@@ -1,0 +1,13 @@
+# Managed by Ansible (storage role) - edit the template, not this file.
+[Unit]
+Description=Check the data drive is mounted and Minecraft backups are fresh
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/storage-check.sh
+EnvironmentFile=-/etc/default/storage-check
+StateDirectory=storage-check
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

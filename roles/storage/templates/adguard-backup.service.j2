@@ -1,0 +1,14 @@
+# Managed by Ansible (storage role) - edit the template, not this file.
+[Unit]
+Description=Weekly AdGuard Home config backup to the NVMe
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/adguard-backup.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths={{ storage_mount }}

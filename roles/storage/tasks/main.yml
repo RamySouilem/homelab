@@ -1,0 +1,154 @@
+---
+# Codifies the NVMe data drive set up by hand on 2026-10-10.
+# NEVER partitions, formats or wipes anything.
+
+- name: Storage tools are installed
+  ansible.builtin.apt:
+    name:
+      - smartmontools
+      - rsync
+      - curl
+    state: present
+
+- name: Stop if the data drive isn't plugged in (this role never formats)
+  ansible.builtin.stat:
+    path: "/dev/disk/by-uuid/{{ storage_uuid }}"
+  register: storage_device
+
+- name: Data drive is present
+  ansible.builtin.assert:
+    that: storage_device.stat.exists
+    fail_msg: >-
+      No filesystem with UUID {{ storage_uuid }}. Plug in the NVMe enclosure
+      and check `lsblk -f`. This role will not create or format a filesystem.
+    quiet: true
+
+- name: Data drive is in fstab by UUID, with nofail
+  ansible.posix.mount:
+    path: "{{ storage_mount }}"
+    src: "UUID={{ storage_uuid }}"
+    fstype: "{{ storage_fstype }}"
+    opts: "{{ storage_mount_opts }}"
+    dump: "0"
+    passno: "2"
+    state: mounted
+
+# Re-read the mounts so a mount done by the task above counts.
+- name: Read the current mounts
+  ansible.builtin.setup:
+    gather_subset: [mounts]
+  when: not ansible_check_mode
+
+# Creating folders on an unmounted /mnt/data would put them on the HDD.
+- name: Data drive is mounted at {{ storage_mount }}
+  ansible.builtin.assert:
+    that: storage_mount in (ansible_facts.mounts | map(attribute='mount') | list)
+    fail_msg: "{{ storage_mount }} is not mounted. Check `lsblk -f` and `sudo mount -a`."
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Drive root is owned by the admin user
+  ansible.builtin.file:
+    path: "{{ storage_mount }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
+
+- name: Shared folders
+  ansible.builtin.file:
+    path: "{{ storage_mount }}/{{ item }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
+  loop: "{{ storage_user_dirs }}"
+
+- name: Backup folders that hold secrets (root only)
+  ansible.builtin.file:
+    path: "{{ storage_mount }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: "{{ storage_private_dirs }}"
+
+# mc-backup writes here; leave its ownership alone.
+- name: Minecraft backup folder exists
+  ansible.builtin.file:  # noqa risky-file-permissions
+    path: "{{ storage_minecraft_backups }}"
+    state: directory
+
+- name: Keep USB power saving off for the drive enclosure
+  ansible.builtin.template:
+    src: 71-usb-ssd-power.rules.j2
+    dest: /etc/udev/rules.d/71-usb-ssd-power.rules
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload udev rules
+
+- name: Backup and check scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/bin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - adguard-backup.sh
+    - hdd-backup.sh
+    - storage-check.sh
+
+- name: HDD backup path and exclude lists
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - hdd-backup.paths
+    - hdd-backup.exclude
+
+- name: Telegram settings for storage alerts (root only)
+  ansible.builtin.template:
+    src: storage-check.env.j2
+    dest: /etc/default/storage-check
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Systemd units for the backups and checks
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - adguard-backup.service
+    - adguard-backup.timer
+    - hdd-backup.service
+    - hdd-backup.timer
+    - storage-check.service
+    - storage-check.timer
+    - storage-smart.service
+    - storage-smart.timer
+  notify: Reload systemd
+
+- name: Apply unit changes before enabling the timers
+  ansible.builtin.meta: flush_handlers
+
+- name: Timers are enabled and running
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - adguard-backup.timer
+    - hdd-backup.timer
+    - storage-check.timer
+    - storage-smart.timer
+  ignore_errors: "{{ ansible_check_mode }}"

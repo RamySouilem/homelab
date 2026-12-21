@@ -80,6 +80,7 @@ flowchart TB
 | `base` | Timezone, packages, zram swap, automatic security updates |
 | `power` | Stops the laptop from sleeping when the lid closes, keeps the Ethernet chip awake, and runs a watchdog that resets the link if the router stops answering |
 | `security` | Key-only SSH, fail2ban, and a `ufw` firewall that allows the LAN and Tailscale and denies everything else |
+| `storage` | The NVMe data drive: fstab entry by UUID with `nofail`, USB power rule, folder layout, a weekly AdGuard config backup and a nightly backup of the HDD's configs onto it, plus Telegram alerts if the drive goes missing, Minecraft backups stop or SMART looks bad. It never partitions or formats a disk |
 | `docker` | Docker CE from Docker's own repo, taking over the existing install |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |

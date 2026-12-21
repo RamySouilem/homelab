@@ -6,6 +6,7 @@
     - base
     - power
     - security
+    - storage
     - docker
     - maps
     - home_assistant

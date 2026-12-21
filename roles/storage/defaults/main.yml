@@ -1,0 +1,94 @@
+---
+# The NVMe data drive (Project 1). This role only describes how an
+# already-formatted drive is mounted and used. It never partitions or
+# formats anything: if the UUID below isn't present, the run stops.
+storage_mount: /mnt/data
+storage_uuid: ff82d8a1-3d1b-4b03-94ea-ccdbbbf144fe
+storage_fstype: ext4
+# nofail: boot carries on without the drive; the timeout keeps boot fast.
+storage_mount_opts: defaults,nofail,x-systemd.device-timeout=10
+
+# USB enclosure (Realtek RTL9210): keep USB power saving off so the drive
+# doesn't drop off the bus.
+storage_usb_vendor: "0bda"
+storage_usb_product: "9210"
+# smartctl needs this to talk to NVMe drives behind an RTL9210 bridge.
+storage_smart_type: sntrealtek
+
+# ---- Folder layout on the drive ----
+# Folders owned by the admin user.
+storage_user_dirs:
+  - backups
+  - cloud
+  - rag
+# Backup folders that hold secrets: root only.
+storage_private_dirs:
+  - backups/adguard
+  - backups/hdd
+# Written by the mc-backup container: created if missing, owner untouched.
+storage_minecraft_backups: "{{ storage_mount }}/backups/minecraft"
+
+# ---- Weekly AdGuard config backup ----
+storage_adguard_config: /opt/AdGuardHome/AdGuardHome.yaml
+storage_adguard_schedule: "Sun *-*-* 04:00"
+storage_adguard_keep: 8  # weekly copies, so about two months
+
+# ---- Nightly HDD config backup (rsync, small files only) ----
+storage_hdd_backup_schedule: "*-*-* 03:30"
+# Files replaced or deleted since the previous night are kept this long
+# in backups/hdd/changed/<date>/ before being pruned.
+storage_hdd_keep_changed_days: 30
+# Missing paths are skipped, so planned apps can be listed already.
+storage_hdd_backup_paths:
+  - "/home/{{ admin_user }}/minecraft"
+  - "/home/{{ admin_user }}/kiwix"
+  - "/home/{{ admin_user }}/maps"
+  - "/home/{{ admin_user }}/homeassistant"
+  - "/home/{{ admin_user }}/logging"
+  - "/home/{{ admin_user }}/.ssh/authorized_keys"
+  - /opt/AdGuardHome/AdGuardHome.yaml
+  - /DATA/AppData           # CasaOS apps' data, incl. Uptime Kuma
+  - /var/lib/casaos
+  - /etc/casaos
+  - /etc/fstab
+  - /etc/network/interfaces
+  - /etc/resolv.conf
+  - /etc/NetworkManager/conf.d
+  - /etc/udev/rules.d
+  - /etc/cron.d
+  - /etc/systemd/system
+  - /etc/systemd/logind.conf
+  - /etc/default
+  - /etc/ssh/sshd_config.d
+  - /etc/fail2ban/jail.d
+  - /etc/ufw
+  - /etc/docker/daemon.json
+  - /usr/local/bin
+# rsync patterns. Big or re-downloadable data stays out: the world is
+# covered by mc-backup, ZIMs and map tiles can be downloaded again.
+storage_hdd_backup_excludes:
+  - /home/*/minecraft/backups/
+  - /home/*/minecraft/data/world*/
+  - /home/*/minecraft/data/libraries/
+  - /home/*/minecraft/data/versions/
+  - /home/*/minecraft/data/cache/
+  - /home/*/minecraft/data/logs/
+  - /home/*/minecraft/data/*.jar
+  - /home/*/kiwix/zim/
+  - "*.zim"
+  - "*.pmtiles"
+  - /home/*/homeassistant/config/home-assistant_v2.db*
+  - /usr/local/bin/pmtiles
+
+# ---- Health checks and Telegram alerts ----
+# Every 15 minutes: is the drive mounted, and is the newest Minecraft
+# backup recent? Weekly: SMART health. Alerts go to Telegram when a check
+# changes state (one message when it breaks, one when it's fixed).
+storage_check_interval: 15min
+storage_smart_schedule: "Mon *-*-* 09:00"
+# mc-backup runs every 24 h, so 26 h without a new file means it stopped.
+storage_minecraft_backup_max_age_hours: 26
+# Warn when the NVMe's wear indicator ("Percentage Used") passes this.
+storage_smart_max_used_percent: 80
+storage_telegram_bot_token: "{{ telegram_bot_token | default('') }}"
+storage_telegram_chat_id: "{{ telegram_chat_id | default('') }}"
