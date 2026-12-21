@@ -21,3 +21,10 @@ base_zram_percent: 50
 base_admin_groups:
   - adm
   - systemd-journal
+
+# Headless: boot to the text console, no desktop login screen (saves RAM and
+# stops GDM's lock-screen auth errors). Packages stay installed; to get the
+# desktop back set base_headless: false and run
+# `sudo systemctl set-default graphical.target && sudo systemctl start gdm`.
+base_headless: true
+base_display_manager: gdm

@@ -33,6 +33,26 @@
     from_ip: "{{ security_lan_subnet }}"
   loop: "{{ security_lan_udp_ports }}"
 
+- name: Allow Docker bridge containers to reach host TCP services (Uptime Kuma checks)
+  community.general.ufw:
+    rule: allow
+    interface: "{{ security_docker_bridge_interface }}"
+    direction: in
+    proto: tcp
+    port: "{{ item | string }}"
+    from_ip: "{{ security_docker_bridge_subnet }}"
+  loop: "{{ security_docker_bridge_tcp_ports }}"
+
+- name: Allow Docker bridge containers to reach host UDP services (DNS)
+  community.general.ufw:
+    rule: allow
+    interface: "{{ security_docker_bridge_interface }}"
+    direction: in
+    proto: udp
+    port: "{{ item | string }}"
+    from_ip: "{{ security_docker_bridge_subnet }}"
+  loop: "{{ security_docker_bridge_udp_ports }}"
+
 - name: Allow DHCP requests on the LAN interface
   community.general.ufw:
     rule: allow

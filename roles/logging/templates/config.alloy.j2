@@ -79,5 +79,16 @@ loki.source.docker "containers" {
     job  = "docker",
     host = "{{ inventory_hostname }}",
   }
-  forward_to    = [loki.write.local.receiver]
+  forward_to    = [loki.process.containers.receiver]
+}
+
+// Docker hands Alloy a container's whole log file the first time it sees
+// it. Loki refuses lines older than a week (and logs an error for each),
+// so drop those here instead.
+loki.process "containers" {
+  stage.drop {
+    older_than          = "{{ logging_max_backfill_age }}"
+    drop_counter_reason = "too_old"
+  }
+  forward_to = [loki.write.local.receiver]
 }
