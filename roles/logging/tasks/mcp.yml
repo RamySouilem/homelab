@@ -5,13 +5,15 @@
 #   1. First run: create the Viewer service account, then print next steps.
 #   2. After you put its token in the vault: deploy the MCP container.
 
+# Grafana 13 can take a couple of minutes to come up after a recreate on
+# this 2-core box, longer when the other containers restart at the same time.
 - name: Wait for Grafana's API
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ logging_grafana_port }}/api/health"
     status_code: 200
   register: logging_mcp_grafana_health
   until: logging_mcp_grafana_health.status == 200
-  retries: 12
+  retries: 36
   delay: 5
   check_mode: false
 
