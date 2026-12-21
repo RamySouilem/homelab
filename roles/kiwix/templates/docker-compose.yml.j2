@@ -1,16 +1,46 @@
-# Managed by Ansible (kiwix role) - edit the template, not this file
+name: kiwix
 services:
-  kiwix:
-    container_name: kiwix
-    image: {{ kiwix_image }}
-    # Serve every ZIM in the folder (the image expands the pattern).
-    command: "*.zim"
-    ports:
-      - "{{ kiwix_port }}:8080"
-    volumes:
-      - {{ kiwix_zim_dir }}:/data:ro
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: {{ kiwix_memory_limit }}
+    kiwix:
+        cpu_shares: 90
+        command:
+            - '*.zim'
+        container_name: kiwix
+        deploy:
+            resources:
+                limits:
+                    memory: "{{ kiwix_memory_limit }}"
+        hostname: kiwix
+        image: {{ kiwix_image }}
+        labels:
+            icon: {{ kiwix_icon }}
+        networks:
+            kiwix: null
+        ports:
+            - mode: ingress
+              target: 8080
+              published: "{{ kiwix_port }}"
+              protocol: tcp
+        restart: unless-stopped
+        volumes:
+            - type: bind
+              source: {{ kiwix_zim_dir }}
+              target: /data
+              read_only: true
+              bind:
+                create_host_path: true
+networks:
+    default:
+        name: kiwix_default
+    kiwix:
+        name: kiwix
+x-casaos:
+    author: self
+    category: self
+    hostname: ""
+    icon: {{ kiwix_icon }}
+    index: /
+    is_uncontrolled: false
+    port_map: "{{ kiwix_port }}"
+    scheme: http
+    title:
+        custom: Wikipedia
