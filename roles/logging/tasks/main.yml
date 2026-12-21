@@ -15,6 +15,8 @@
     - "{{ logging_dir }}"
     - "{{ logging_dir }}/grafana-provisioning"
     - "{{ logging_dir }}/grafana-provisioning/datasources"
+    - "{{ logging_dir }}/grafana-provisioning/dashboards"
+    - "{{ logging_dir }}/grafana-provisioning/dashboards/json"
 
 - name: Log data parent folder
   ansible.builtin.file:
@@ -64,6 +66,24 @@
     group: "{{ admin_user }}"
     mode: "0644"
   notify: Restart grafana
+
+- name: Grafana dashboard provider
+  ansible.builtin.template:
+    src: grafana-dashboards.yaml.j2
+    dest: "{{ logging_dir }}/grafana-provisioning/dashboards/homelab.yaml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+  notify: Restart grafana
+
+# Grafana re-reads these files every minute, so no restart is needed.
+- name: Grafana dashboards
+  ansible.builtin.copy:
+    src: dashboards/
+    dest: "{{ logging_dir }}/grafana-provisioning/dashboards/json/"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
 
 - name: Grafana secrets (.env, read by Compose)
   ansible.builtin.template:

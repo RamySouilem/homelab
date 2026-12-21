@@ -1,0 +1,14 @@
+# Managed by Ansible (logging role)
+# Dashboards are files in the repo (roles/logging/files/dashboards/).
+# Edits made in the Grafana UI can't be saved over them: use "Save as" for
+# experiments, or export the JSON and put it in the repo.
+apiVersion: 1
+providers:
+  - name: homelab
+    folder: Homelab
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
