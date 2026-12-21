@@ -1,0 +1,41 @@
+# Managed by Ansible (minecraft role) - edit the template, not this file.
+# The RCON password comes from .env, next to this file.
+services:
+  minecraft:
+    container_name: minecraft
+    image: {{ minecraft_image }}
+    ports:
+      - "{{ minecraft_port }}:25565"
+    environment:
+      EULA: "TRUE"
+      TYPE: {{ minecraft_type }}
+      # Pinned: see roles/minecraft/defaults/main.yml before changing.
+      VERSION: "{{ minecraft_version }}"
+      ONLINE_MODE: "{{ minecraft_online_mode | string | upper }}"
+      MEMORY: {{ minecraft_memory }}
+      TZ: {{ timezone }}
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: ${RCON_PASSWORD}
+{% for key, value in minecraft_extra_env | dictsort %}
+      {{ key }}: "{{ value }}"
+{% endfor %}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  backups:
+    container_name: mc-backup
+    image: {{ minecraft_backup_image }}
+    depends_on:
+      - minecraft
+    environment:
+      BACKUP_INTERVAL: {{ minecraft_backup_interval }}
+      INITIAL_DELAY: {{ minecraft_backup_initial_delay }}
+      PRUNE_BACKUPS_DAYS: {{ minecraft_backup_prune_days }}
+      RCON_HOST: minecraft
+      RCON_PASSWORD: ${RCON_PASSWORD}
+      TZ: {{ timezone }}
+    volumes:
+      - ./data:/data:ro
+      - {{ minecraft_backup_dir }}:/backups
+    restart: unless-stopped

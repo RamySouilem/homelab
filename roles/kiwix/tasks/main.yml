@@ -1,0 +1,53 @@
+---
+- name: Check the ZIM files are in place
+  ansible.builtin.stat:
+    path: "{{ kiwix_zim_dir }}/{{ item }}"
+    get_checksum: false
+    get_mime: false
+  loop: "{{ kiwix_zims }}"
+  register: kiwix_zim_files
+
+- name: Stop if a ZIM file is missing (download or restore it first)
+  ansible.builtin.assert:
+    that: kiwix_zim_files.results | map(attribute='stat.exists') | min
+    fail_msg: >-
+      Missing in {{ kiwix_zim_dir }}:
+      {{ kiwix_zim_files.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}
+
+# kiwix-serve crashes on incomplete ZIMs, so an unfinished download in the
+# folder (aria2 or browser leftovers) would take the whole library down.
+- name: Look for unfinished downloads next to the ZIMs
+  ansible.builtin.find:
+    paths: "{{ kiwix_zim_dir }}"
+    patterns: ["*.aria2", "*.part", "*.crdownload", "*.tmp"]
+  register: kiwix_partial
+
+- name: Stop if a download is still unfinished
+  ansible.builtin.assert:
+    that: kiwix_partial.matched == 0
+    fail_msg: >-
+      Unfinished downloads in {{ kiwix_zim_dir }}:
+      {{ kiwix_partial.files | map(attribute='path') | join(', ') }}.
+      Let them finish (or delete them) before deploying Kiwix.
+
+- name: Kiwix compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ kiwix_dir }}/docker-compose.yml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+    backup: true
+
+- name: Find containers that predate log rotation
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: log_rotation
+  vars:
+    docker_log_containers: [kiwix]
+
+- name: Kiwix container is up
+  community.docker.docker_compose_v2:
+    project_src: "{{ kiwix_dir }}"
+    state: present
+    recreate: "{{ 'always' if docker_log_stale else 'auto' }}"

@@ -1,0 +1,25 @@
+---
+# Minecraft (Paper) plus mc-backup, both from itzg's images.
+minecraft_dir: "{{ apps_root }}/minecraft"
+minecraft_port: "{{ port_minecraft }}"
+minecraft_image: itzg/minecraft-server:latest
+minecraft_backup_image: itzg/mc-backup:latest
+
+# Pinned on purpose. The world uses the Trek worldgen datapack, which
+# supports up to 26.2; LATEST once auto-upgraded the server and it
+# crash-looped for four days (docs/incidents/2026-10-minecraft-crash-loop.md).
+# Upgrade only when Trek and the players' launchers support the new version,
+# and take a fresh backup first.
+minecraft_version: "26.2"
+minecraft_type: PAPER
+minecraft_online_mode: false
+minecraft_memory: 2G
+# Anything else for the server container (MOTD, DIFFICULTY, ...), as
+# itzg/minecraft-server environment variables.
+minecraft_extra_env: {}
+
+# Backups go to the NVMe, so they never share a disk with the world.
+minecraft_backup_dir: /mnt/data/backups/minecraft
+minecraft_backup_interval: 24h
+minecraft_backup_initial_delay: 5m
+minecraft_backup_prune_days: 7
