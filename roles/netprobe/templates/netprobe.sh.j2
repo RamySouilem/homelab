@@ -1,0 +1,137 @@
+#!/bin/bash
+# Managed by Ansible (netprobe role) - edit the template, not this file.
+#
+# Every few seconds, check the network from the bottom up and log one
+# logfmt line to the journal whenever the state changes:
+#   link_down    no carrier on {{ netprobe_interface }} (laptop jack / cable)
+#   router_down  link up, router {{ netprobe_router }} not answering
+#   isp_down     router answers, no outside host does (ISP / WAN side)
+#   ok           all good
+# The "<N>" prefix sets the journal priority (4 warning, 5 notice, 6 info).
+set -u
+
+IFACE="{{ netprobe_interface }}"
+ROUTER="{{ netprobe_router }}"
+OUTSIDE="{{ netprobe_outside_hosts | join(' ') }}"
+INTERVAL={{ netprobe_interval }}
+FAIL_THRESHOLD={{ netprobe_fail_threshold }}
+HEARTBEAT={{ netprobe_heartbeat }}
+
+# Numeric code per state, so Grafana can graph it (higher = lower layer).
+code_of() {
+    case "$1" in
+        ok) echo 0 ;;
+        isp_down) echo 1 ;;
+        router_down) echo 2 ;;
+        link_down) echo 3 ;;
+    esac
+}
+
+RTT=""
+# Ping once; on success, leave the round-trip time (ms) in RTT.
+reach() {
+    local out
+    RTT=""
+    out=$(ping -n -c 1 -W 2 "$1" 2>/dev/null) || return 1
+    case "$out" in
+        *time=*) RTT=${out#*time=}; RTT=${RTT%% *} ;;
+    esac
+    return 0
+}
+
+ROUTER_MS=""
+OUTSIDE_MS=""
+check() {
+    ROUTER_MS=""
+    OUTSIDE_MS=""
+    # Reading carrier fails when the interface is administratively down.
+    if [ "$(cat "/sys/class/net/$IFACE/carrier" 2>/dev/null)" != 1 ]; then
+        echo link_down; return
+    fi
+    if ! reach "$ROUTER"; then
+        echo router_down; return
+    fi
+    ROUTER_MS=$RTT
+    local h
+    for h in $OUTSIDE; do
+        if reach "$h"; then
+            OUTSIDE_MS=$RTT
+            echo ok; return
+        fi
+    done
+    echo isp_down
+}
+
+log() {  # log <priority> <message>
+    printf '<%s>%s\n' "$1" "$2"
+}
+
+state=ok
+outage_start=0
+cause=""
+worst=ok
+candidate=""
+candidate_count=0
+candidate_since=0
+last_heartbeat=0
+
+log 6 "event=start state=ok code=0 iface=$IFACE router=$ROUTER outside=${OUTSIDE// /,} interval_s=$INTERVAL"
+
+while true; do
+    # check runs in a subshell, so read the round-trip times from its output.
+    result=$(check; echo "$ROUTER_MS $OUTSIDE_MS")
+    observed=${result%%$'\n'*}
+    read -r ROUTER_MS OUTSIDE_MS <<< "${result#*$'\n'}"
+    now=$(date +%s)
+
+    if [ "$observed" = "$state" ]; then
+        candidate=""
+        candidate_count=0
+    else
+        if [ "$observed" = "$candidate" ]; then
+            candidate_count=$((candidate_count + 1))
+        else
+            candidate=$observed
+            candidate_count=1
+            # When the first failed check happened: the outage's real start.
+            candidate_since=$now
+        fi
+        # Losing the link or getting back to ok counts at once; a missed
+        # ping has to repeat before it's called an outage.
+        if [ "$observed" = link_down ] || [ "$observed" = ok ] \
+            || [ "$candidate_count" -ge "$FAIL_THRESHOLD" ]; then
+            prev=$state
+            state=$observed
+            candidate=""
+            candidate_count=0
+            code=$(code_of "$state")
+            if [ "$prev" = ok ]; then
+                outage_start=$candidate_since
+                cause=$state
+                worst=$state
+                log 4 "event=down state=$state prev=$prev code=$code"
+            elif [ "$state" = ok ]; then
+                log 5 "event=recovered state=ok prev=$prev code=0 cause=$cause worst=$worst outage_s=$((now - outage_start))"
+            else
+                [ "$code" -gt "$(code_of "$worst")" ] && worst=$state
+                log 4 "event=change state=$state prev=$prev code=$code cause=$cause down_s=$((now - outage_start))"
+            fi
+            last_heartbeat=$now
+        fi
+    fi
+
+    if [ $((now - last_heartbeat)) -ge "$HEARTBEAT" ]; then
+        code=$(code_of "$state")
+        if [ "$state" = ok ]; then
+            line="event=heartbeat state=ok code=0"
+            [ -n "$ROUTER_MS" ] && line="$line router_ms=$ROUTER_MS"
+            [ -n "$OUTSIDE_MS" ] && line="$line outside_ms=$OUTSIDE_MS"
+            log 6 "$line"
+        else
+            log 4 "event=heartbeat state=$state code=$code cause=$cause down_s=$((now - outage_start))"
+        fi
+        last_heartbeat=$now
+    fi
+
+    sleep "$INTERVAL"
+done

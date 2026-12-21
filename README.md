@@ -12,12 +12,18 @@ ansible-playbook site.yml --ask-vault-pass -K
 
 It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done by hand.
 
+![Grafana dashboard with journal and container logs](docs/images/grafana.png)
+*Grafana, with the logs from every service and container in one place*
+
 | | |
 |---|---|
 | ![CasaOS dashboard](docs/images/casaos.png) | ![AdGuard Home](docs/images/adguard.png) |
 | CasaOS, my at-a-glance dashboard | AdGuard Home, DNS and ad blocking for the house |
 | ![Offline world map](docs/images/world-map.png) | ![Kiwix](docs/images/kiwix.png) |
 | An offline world map (MapLibre + Protomaps) | Offline Wikipedia and iFixit with Kiwix |
+
+![Minecraft world](docs/images/minecraft.jpg)
+*The Minecraft server, a Paper world with the Trek world-generation datapack*
 
 ## What's on it
 
@@ -77,7 +83,8 @@ flowchart TB
 | `docker` | Docker CE from Docker's own repo, taking over the existing install |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
-| `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale |
+| `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
+| `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale. A "Network drops" dashboard and a Telegram alert sit on top of `netprobe` |
 
 Machine-specific values like the interface name and IPs live in `inventory/host_vars`, and secrets live in an encrypted `group_vars/all/vault.yml`.
 
@@ -97,7 +104,7 @@ I don't have a test VM. VirtualBox kept hanging on Windows 11 Home, so for now l
 - **Cron's `PATH` is tiny.** `ethtool` lives in `/usr/sbin`, which cron can't see. The cron file now sets a full `PATH`.
 - **NetworkManager will rewrite `resolv.conf`.** It did once and took down DNS for the whole house. Now it's told to leave DNS alone.
 - **A laptop isn't a server.** Closing the lid kills the Ethernet link, and I've had drops with the lid open where only reseating the cable helped. The kernel log shows a clean loss of signal with no driver errors, which points at a worn Ethernet jack. A USB Ethernet adapter is probably the real fix.
-- **Pin the versions of things you care about.** Minecraft was on `LATEST`, auto-upgraded, broke a world-generation datapack, and crash-looped for four days before anyone noticed.
+- **Pin the versions of things you care about.** Minecraft was on `LATEST`, auto-upgraded, broke a world-generation datapack, and crash-looped for four days before anyone noticed. I wrote it up as a [short postmortem](docs/incidents/2026-10-minecraft-crash-loop.md).
 - **Docker skips `ufw`.** Published container ports bypass the firewall entirely. Home Assistant uses host networking, so `ufw` applies to it. The other containers are next on the list.
 - **Don't edit the repo with `sudo`.** A variables file ended up owned by root, and every later edit failed until I changed it back.
 

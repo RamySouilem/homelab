@@ -9,4 +9,5 @@
     - docker
     - maps
     - home_assistant
+    - netprobe
     - logging

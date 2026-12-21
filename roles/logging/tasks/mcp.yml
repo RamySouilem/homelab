@@ -1,0 +1,124 @@
+---
+# Read-only access to logs and dashboards for AI agents (Claude Code, etc.)
+# through Grafana's official MCP server. Two steps, because Grafana only
+# shows a service-account token once:
+#   1. First run: create the Viewer service account, then print next steps.
+#   2. After you put its token in the vault: deploy the MCP container.
+
+- name: Wait for Grafana's API
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ logging_grafana_port }}/api/health"
+    status_code: 200
+  register: logging_mcp_grafana_health
+  until: logging_mcp_grafana_health.status == 200
+  retries: 12
+  delay: 5
+  check_mode: false
+
+- name: Look up the MCP service account
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ logging_grafana_port }}/api/serviceaccounts/search?query={{ logging_mcp_service_account | urlencode }}"
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    status_code: 200
+  register: logging_mcp_sa_search
+  check_mode: false
+
+- name: Note the existing service account, if any
+  ansible.builtin.set_fact:
+    logging_mcp_sa: >-
+      {{ logging_mcp_sa_search.json.serviceAccounts
+         | selectattr('name', 'equalto', logging_mcp_service_account)
+         | first | default({}) }}
+
+- name: Create the MCP service account (Viewer)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ logging_grafana_port }}/api/serviceaccounts"
+    method: POST
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: "{{ logging_mcp_service_account }}"
+      role: Viewer
+      isDisabled: false
+    status_code: [200, 201]
+  changed_when: true
+  when: logging_mcp_sa | length == 0
+
+- name: Keep the MCP service account at Viewer
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ logging_grafana_port }}/api/serviceaccounts/{{ logging_mcp_sa.id }}"
+    method: PATCH
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      role: Viewer
+    status_code: 200
+  changed_when: true
+  when:
+    - logging_mcp_sa | length > 0
+    - logging_mcp_sa.role != 'Viewer'
+
+- name: Next steps until the token is in the vault
+  ansible.builtin.debug:
+    msg:
+      - "Service account '{{ logging_mcp_service_account }}' (Viewer) is ready. The MCP server isn't deployed yet."
+      - "1. In Grafana (http://debian:{{ logging_grafana_port }}/): Administration > Users and access >
+        Service accounts > {{ logging_mcp_service_account }} > Add service account token."
+      - "2. ansible-vault edit group_vars/all/vault.yml and add vault_grafana_mcp_token (that token)
+        and vault_grafana_mcp_client_token (output of: openssl rand -hex 32)."
+      - "3. Run the playbook again."
+  when: logging_mcp_grafana_token | length == 0 or logging_mcp_client_token | length == 0
+
+- name: Deploy the MCP server
+  when:
+    - logging_mcp_grafana_token | length > 0
+    - logging_mcp_client_token | length > 0
+  block:
+    - name: MCP folder
+      ansible.builtin.file:
+        path: "{{ logging_mcp_dir }}"
+        state: directory
+        owner: "{{ admin_user }}"
+        group: "{{ admin_user }}"
+        mode: "0755"
+
+    - name: MCP secrets (mcp.env, read by Compose)
+      ansible.builtin.template:
+        src: mcp.env.j2
+        dest: "{{ logging_mcp_dir }}/mcp.env"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      register: logging_mcp_env
+
+    - name: MCP compose file
+      ansible.builtin.template:
+        src: mcp-compose.yml.j2
+        dest: "{{ logging_mcp_dir }}/docker-compose.yml"
+        owner: "{{ admin_user }}"
+        group: "{{ admin_user }}"
+        mode: "0644"
+
+    # Compose doesn't notice a changed env_file, so recreate when it changes.
+    - name: MCP container is up
+      community.docker.docker_compose_v2:
+        project_src: "{{ logging_mcp_dir }}"
+        state: present
+        recreate: "{{ 'always' if logging_mcp_env is changed else 'auto' }}"
+
+    - name: Expose the MCP server on the tailnet only, port {{ logging_mcp_port }}
+      ansible.builtin.command: >-
+        tailscale serve --bg --http={{ logging_mcp_port }}
+        http://127.0.0.1:{{ logging_mcp_port }}
+      changed_when: true
+      when:
+        - logging_tailscale_serve
+        - (logging_mcp_port | string) not in
+          ((logging_serve_status.stdout | default('{}', true) | from_json).TCP | default({}))

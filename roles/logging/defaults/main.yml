@@ -34,6 +34,36 @@ logging_grafana_gomemlimit: 400MiB
 logging_grafana_port: "{{ port_grafana }}"
 logging_tailscale_serve: true
 
+# ---- Grafana MCP server (read-only log access for AI agents) ----
+# grafana/mcp-grafana lets MCP clients (Claude Code, Claude Desktop) search
+# logs and dashboards. It runs as its own Compose project in mcp/, joins the
+# logging network to reach Grafana, and acts as a Viewer service account
+# with every write tool switched off. Published on loopback only and reached
+# over Tailscale through `tailscale serve`, like Grafana. See docs/ai-agents.md.
+logging_mcp_image: grafana/mcp-grafana:2.10.0
+logging_mcp_dir: "{{ logging_dir }}/mcp"
+logging_mcp_port: 3003
+logging_mcp_memory_limit: 128M
+logging_mcp_gomemlimit: 100MiB
+logging_mcp_service_account: mcp-readonly
+# Host headers the server accepts (DNS-rebinding guard). Add your MagicDNS
+# full name (debian.<tailnet>.ts.net:3003) here if you use it.
+logging_mcp_allowed_hosts:
+  - "debian:{{ logging_mcp_port }}"
+  - "127.0.0.1:{{ logging_mcp_port }}"
+  - "localhost:{{ logging_mcp_port }}"
+# The compose project in {{ logging_dir }} is named "logging".
+logging_mcp_network: logging_default
+# Both come from the vault. Until the service-account token is set, the role
+# only creates the service account and prints the next steps.
+logging_mcp_grafana_token: "{{ vault_grafana_mcp_token | default('') }}"
+logging_mcp_client_token: "{{ vault_grafana_mcp_client_token | default('') }}"
+
 # Container images run as these users; their data folders must match.
 logging_loki_uid: 10001
 logging_grafana_uid: 472
+
+# Telegram chat that gets Grafana alerts (the same chat Uptime Kuma uses;
+# it's in Uptime Kuma > Settings > Notifications). Empty = no contact
+# point, and alerts only show in Grafana's Alerting page.
+logging_telegram_chat_id: "{{ telegram_chat_id | default('') }}"
