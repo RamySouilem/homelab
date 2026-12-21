@@ -23,11 +23,15 @@
     owner: root
     group: root
     mode: "0644"
+  register: netprobe_unit
   notify: Restart netprobe
 
+# In a dry run (--check) a brand-new unit file isn't written, so systemd
+# can't find the service yet: skip instead of failing.
 - name: Network probe is enabled and running
   ansible.builtin.systemd_service:
     name: netprobe.service
     enabled: true
     state: started
     daemon_reload: true
+  when: not (ansible_check_mode and netprobe_unit is changed)
