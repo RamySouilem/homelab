@@ -1,0 +1,26 @@
+# Managed by Ansible (netprobe role) - edit the template, not this file.
+[Unit]
+Description=Network probe (Ethernet link, router, internet) -> journal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/netprobe.sh
+Restart=always
+RestartSec=10
+SyslogIdentifier=netprobe
+
+# Runs as a throwaway user with nothing but the right to send pings.
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=32M
+CPUQuota=10%
+
+[Install]
+WantedBy=multi-user.target

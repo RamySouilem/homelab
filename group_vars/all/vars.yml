@@ -22,6 +22,8 @@ port_minecraft: 25565
 minecraft_rcon_password: "{{ vault_minecraft_rcon_password }}"
 adguard_admin_password_hash: "{{ vault_adguard_admin_password_hash }}"
 telegram_bot_token: "{{ vault_telegram_bot_token }}"
+# Chat that gets Telegram alerts (same as Uptime Kuma's). Optional.
+telegram_chat_id: "{{ vault_telegram_chat_id | default('') }}"
 tailscale_authkey: "{{ vault_tailscale_authkey }}"
 playit_secret: "{{ vault_playit_secret }}"
 grafana_admin_password: "{{ vault_grafana_admin_password }}"

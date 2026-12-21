@@ -33,3 +33,8 @@ logging_tailscale_serve: true
 # Container images run as these users; their data folders must match.
 logging_loki_uid: 10001
 logging_grafana_uid: 472
+
+# Telegram chat that gets Grafana alerts (the same chat Uptime Kuma uses;
+# it's in Uptime Kuma > Settings > Notifications). Empty = no contact
+# point, and alerts only show in Grafana's Alerting page.
+logging_telegram_chat_id: "{{ telegram_chat_id | default('') }}"

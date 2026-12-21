@@ -1,0 +1,33 @@
+---
+# Read-only: this role only sends pings. It doesn't touch the network
+# config, AdGuard or the firewall.
+
+- name: Ping is installed
+  ansible.builtin.apt:
+    name: iputils-ping
+    state: present
+
+- name: Network probe script
+  ansible.builtin.template:
+    src: netprobe.sh.j2
+    dest: /usr/local/bin/netprobe.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart netprobe
+
+- name: Network probe service
+  ansible.builtin.template:
+    src: netprobe.service.j2
+    dest: /etc/systemd/system/netprobe.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart netprobe
+
+- name: Network probe is enabled and running
+  ansible.builtin.systemd_service:
+    name: netprobe.service
+    enabled: true
+    state: started
+    daemon_reload: true

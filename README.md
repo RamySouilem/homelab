@@ -80,7 +80,8 @@ flowchart TB
 | `docker` | Docker CE from Docker's own repo, taking over the existing install |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
-| `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale |
+| `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
+| `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale. A \"Network drops\" dashboard and a Telegram alert sit on top of `netprobe` |
 
 Machine-specific values like the interface name and IPs live in `inventory/host_vars`, and secrets live in an encrypted `group_vars/all/vault.yml`.
 

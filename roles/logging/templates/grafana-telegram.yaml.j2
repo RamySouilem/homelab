@@ -1,0 +1,26 @@
+# Managed by Ansible (logging role) - edit the template, not this file.
+# Sends Grafana alerts to the same Telegram bot as Uptime Kuma.
+# The bot token comes from Grafana's environment (TELEGRAM_BOT_TOKEN, set
+# from the root-only .env), so it never sits in this readable file.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: telegram
+    receivers:
+      - uid: telegram-homelab
+        type: telegram
+        disableResolveMessage: true
+        settings:
+          bottoken: ${TELEGRAM_BOT_TOKEN}
+          chatid: "{{ logging_telegram_chat_id }}"
+          message: |-
+{% raw %}
+            {{ range .Alerts.Firing }}Network outage ended on debian.
+            First thing to fail: {{ .Labels.cause }} (link_down = laptop Ethernet jack/cable, router_down = router, isp_down = ISP).
+            Longest outage in the last 10 min: {{ .Values.B }} s.
+            {{ end }}
+{% endraw %}
+policies:
+  - orgId: 1
+    receiver: telegram
+    group_by: [alertname, cause]

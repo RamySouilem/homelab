@@ -17,6 +17,7 @@
     - "{{ logging_dir }}/grafana-provisioning/datasources"
     - "{{ logging_dir }}/grafana-provisioning/dashboards"
     - "{{ logging_dir }}/grafana-provisioning/dashboards/json"
+    - "{{ logging_dir }}/grafana-provisioning/alerting"
 
 - name: Log data parent folder
   ansible.builtin.file:
@@ -84,6 +85,33 @@
     owner: "{{ admin_user }}"
     group: "{{ admin_user }}"
     mode: "0644"
+
+# Alert rules and contact points are only read when Grafana starts.
+- name: Grafana alert rules
+  ansible.builtin.copy:
+    src: alerting/network-drops.yaml
+    dest: "{{ logging_dir }}/grafana-provisioning/alerting/network-drops.yaml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+  notify: Restart grafana
+
+- name: Grafana Telegram contact point (only once a chat ID is set)
+  ansible.builtin.template:
+    src: grafana-telegram.yaml.j2
+    dest: "{{ logging_dir }}/grafana-provisioning/alerting/telegram.yaml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+  when: logging_telegram_chat_id | length > 0
+  notify: Restart grafana
+
+- name: No Telegram contact point without a chat ID
+  ansible.builtin.file:
+    path: "{{ logging_dir }}/grafana-provisioning/alerting/telegram.yaml"
+    state: absent
+  when: logging_telegram_chat_id | length == 0
+  notify: Restart grafana
 
 - name: Grafana secrets (.env, read by Compose)
   ansible.builtin.template:

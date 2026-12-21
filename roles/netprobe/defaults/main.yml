@@ -1,0 +1,23 @@
+---
+# Network probe: tells apart the three ways "the internet is down" can
+# happen on this box, and logs every change to the journal (-> Loki).
+#   link_down    the laptop's Ethernet link has no carrier (jack/cable)
+#   router_down  link is up but the router doesn't answer ping
+#   isp_down     router answers but no outside host does (ISP / WAN)
+netprobe_interface: "{{ network_interface }}"
+netprobe_router: "{{ gateway_ip }}"
+
+# Outside hosts, tried in order. The internet counts as up if any answers,
+# so one host having a bad moment isn't reported as an ISP outage.
+netprobe_outside_hosts:
+  - 1.1.1.1
+  - 9.9.9.9
+
+# Seconds between checks.
+netprobe_interval: 5
+# Consecutive failed checks before router_down / isp_down is declared
+# (link_down is declared at once: the carrier bit doesn't lie).
+netprobe_fail_threshold: 2
+# A status line every N seconds even when nothing changes, so Grafana can
+# draw a continuous timeline and show the probe is alive.
+netprobe_heartbeat: 30
