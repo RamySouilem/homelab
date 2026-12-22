@@ -15,18 +15,41 @@
     group: root
     mode: "0644"
 
-- name: Docker's apt repository
-  ansible.builtin.apt_repository:
-    repo: >-
-      deb [arch={{ docker_apt_arch }} signed-by={{ docker_apt_keyring }}]
-      https://download.docker.com/linux/debian {{ ansible_facts['distribution_release'] }} stable
-    filename: docker
+- name: Python library that deb822_repository needs
+  ansible.builtin.apt:
+    name: python3-debian
     state: present
+  register: docker_python_debian
 
+# Skipped in a dry run that would first have to install python3-debian,
+# because the module can't run without it.
+- name: Docker's apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: [deb]
+    uris: [https://download.docker.com/linux/debian]
+    suites: ["{{ ansible_facts['distribution_release'] }}"]
+    components: [stable]
+    architectures: ["{{ docker_apt_arch }}"]
+    signed_by: "{{ docker_apt_keyring }}"
+    state: present
+  register: docker_apt_source
+  when: not (ansible_check_mode and docker_python_debian is changed)
+
+# The one-line format used before docker.sources. Keeping both would list
+# the same repository twice.
+- name: Remove the old docker.list source
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/docker.list
+    state: absent
+
+# deb822_repository doesn't refresh the package lists itself. "present"
+# never upgrades packages that are already installed.
 - name: Install Docker
   ansible.builtin.apt:
     name: "{{ docker_packages }}"
     state: present
+    update_cache: "{{ docker_apt_source is changed }}"
 
 - name: Docker daemon settings (log rotation)
   ansible.builtin.template:
