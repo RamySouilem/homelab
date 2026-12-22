@@ -88,6 +88,8 @@ storage_check_interval: 15min
 storage_smart_schedule: "Mon *-*-* 09:00"
 # mc-backup runs every 24 h, so 26 h without a new file means it stopped.
 storage_minecraft_backup_max_age_hours: 26
+# Same idea for the nightly hdd-backup and restic (backups role) runs.
+storage_nightly_backup_max_age_hours: 26
 # Warn when the NVMe's wear indicator ("Percentage Used") passes this.
 storage_smart_max_used_percent: 80
 storage_telegram_bot_token: "{{ telegram_bot_token | default('') }}"

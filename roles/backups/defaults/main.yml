@@ -1,0 +1,43 @@
+---
+# Encrypted, deduplicated backups with restic (3-2-1). Builds on the
+# storage role: its nightly HDD copy and mc-backup's daily world backups
+# are the input, so this must run after them.
+#
+# Without vault_restic_password the role does nothing. Without the
+# vault_restic_offsite_* values only the local repository is set up.
+# Setup and restore steps: docs/backups.md
+backups_mount: "{{ storage_mount | default('/mnt/data') }}"
+
+# Encrypts every repository. If it's lost, the backups are unreadable:
+# keep a copy outside the server and the vault (password manager).
+backups_restic_password: "{{ vault_restic_password | default('') }}"
+
+# ---- Repositories ----
+backups_local_repo: "{{ backups_mount }}/restic"
+# Any S3-compatible bucket, e.g.
+# s3:https://s3.eu-central-003.backblazeb2.com/my-bucket
+backups_offsite_repo: "{{ vault_restic_offsite_repo | default('') }}"
+backups_offsite_key_id: "{{ vault_restic_offsite_key_id | default('') }}"
+backups_offsite_secret: "{{ vault_restic_offsite_secret | default('') }}"
+
+# ---- What goes in ----
+# Folders on the data drive. backups/hdd/latest already holds the compose
+# files, .env files, app data, AdGuard config and /etc bits.
+backups_paths:
+  - "{{ backups_mount }}/backups/hdd/latest"
+# The newest world archive is unpacked into restic, so only changed parts
+# of the world are stored each night.
+backups_minecraft_dir: "{{ storage_minecraft_backups | default(backups_mount ~ '/backups/minecraft') }}"
+
+# ---- Schedule and retention ----
+# After hdd-backup (03:30) and adguard-backup (Sun 04:00).
+backups_schedule: "*-*-* 05:00"
+backups_keep_daily: 7
+backups_keep_weekly: 4
+backups_keep_monthly: 6
+# Prune old snapshots and verify the repository this often.
+backups_maintenance_days: 7
+# Share of the stored data that is downloaded and verified each time.
+backups_check_subset: 5%
+# KiB/s, so a big upload doesn't slow the house's internet down.
+backups_upload_limit_kib: 512

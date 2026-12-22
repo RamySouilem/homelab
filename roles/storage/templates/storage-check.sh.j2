@@ -2,7 +2,8 @@
 # Managed by Ansible (storage role) - edit the template, not this file.
 #
 #   storage-check.sh          is {{ storage_mount }} mounted, and is the newest
-#                             Minecraft backup younger than {{ storage_minecraft_backup_max_age_hours }} h?
+#                             Minecraft backup younger than {{ storage_minecraft_backup_max_age_hours }} h? Did the
+#                             nightly HDD and restic backups succeed?
 #   storage-check.sh smart    SMART health of the data drive
 #   storage-check.sh test     send a test Telegram message
 #
@@ -16,6 +17,7 @@ MOUNT="{{ storage_mount }}"
 UUID="{{ storage_uuid }}"
 MC_BACKUPS="{{ storage_minecraft_backups }}"
 MC_MAX_AGE_H={{ storage_minecraft_backup_max_age_hours }}
+NIGHTLY_MAX_AGE_H={{ storage_nightly_backup_max_age_hours }}
 SMART_TYPE="{{ storage_smart_type }}"
 SMART_MAX_USED={{ storage_smart_max_used_percent }}
 STATE_DIR="${STATE_DIRECTORY:-/var/lib/storage-check}"
@@ -75,6 +77,31 @@ check_minecraft_backup() {
     fi
 }
 
+# check_nightly <check> <stamp> <since> <log unit>: was <stamp> touched by a
+# successful run recently? Before the first success, count from when <since>
+# was installed, so a backup that never works alerts too.
+check_nightly() {
+    local check=$1 stamp=$2 since=$3 unit=$4 age_h
+    [ -e "$stamp" ] || stamp=$since
+    age_h=$(( ($(date +%s) - $(stat -c %Y "$stamp")) / 3600 ))
+    if [ "$age_h" -lt "$NIGHTLY_MAX_AGE_H" ]; then
+        report "$check" ok "age_h=$age_h"
+    else
+        report "$check" fail "age_h=$age_h msg=\"no successful run for ${age_h} h, see: sudo journalctl -u $unit -n 30\""
+    fi
+}
+
+check_nightly_backups() {
+    local env repo
+    check_nightly hdd_backup "$MOUNT/backups/hdd/.last-success" /usr/local/bin/hdd-backup.sh hdd-backup
+    # One settings file per restic repository; none if restic isn't set up.
+    for env in /etc/restic/*.env; do
+        [ -e "$env" ] || continue
+        repo=$(basename "$env" .env)
+        check_nightly "restic_$repo" "/var/lib/restic-backup/$repo.ok" "$env" restic-backup
+    done
+}
+
 check_smart() {
     local source dev out used errors
     source=$(findmnt -no SOURCE "$MOUNT") || {
@@ -107,7 +134,10 @@ case "${1:-}" in
         fi
         ;;
     "")
-        check_mount && check_minecraft_backup
+        if check_mount; then
+            check_minecraft_backup
+            check_nightly_backups
+        fi
         ;;
     *) echo "usage: $0 [smart|test]" >&2; exit 2 ;;
 esac

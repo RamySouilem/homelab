@@ -1,0 +1,14 @@
+---
+# restic exits with 10 when the repository doesn't exist. Any other error
+# (wrong password, bad key, no network) stops the run instead of creating
+# a second repository.
+- name: "Look for the restic repository: {{ backups_repo }}"
+  ansible.builtin.command: "/usr/local/bin/restic-repo {{ backups_repo }} cat config"
+  register: backups_repo_config
+  changed_when: false
+  failed_when: backups_repo_config.rc not in [0, 10]
+
+- name: "Create the restic repository: {{ backups_repo }}"
+  ansible.builtin.command: "/usr/local/bin/restic-repo {{ backups_repo }} init"
+  when: backups_repo_config.rc == 10
+  changed_when: true
