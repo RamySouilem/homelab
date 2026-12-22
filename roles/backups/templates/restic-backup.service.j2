@@ -1,0 +1,20 @@
+# Managed by Ansible (backups role) - edit the template, not this file.
+[Unit]
+Description=Encrypted restic backup (local and off-site)
+Wants=network-online.target
+After=network-online.target hdd-backup.service adguard-backup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/restic-backup.sh
+StateDirectory=restic-backup
+CacheDirectory=restic
+CacheDirectoryMode=0700
+TimeoutStartSec=8h
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=-{{ backups_mount }}

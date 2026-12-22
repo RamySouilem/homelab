@@ -1,0 +1,95 @@
+---
+- name: Say how to turn backups on
+  ansible.builtin.debug:
+    msg: "restic is not set up: add vault_restic_password to the vault (docs/backups.md)."
+  when: backups_restic_password | length == 0
+
+- name: Restic backups
+  when: backups_restic_password | length > 0
+  block:
+    - name: Off-site settings are all set, or all empty
+      ansible.builtin.assert:
+        that: >-
+          [backups_offsite_repo, backups_offsite_key_id, backups_offsite_secret]
+          | select | length in [0, 3]
+        fail_msg: >-
+          Set vault_restic_offsite_repo, vault_restic_offsite_key_id and
+          vault_restic_offsite_secret together, or none of them.
+        quiet: true
+
+    - name: Restic is installed
+      ansible.builtin.apt:
+        name: restic
+        state: present
+
+    # Without the drive, the local repository would land on the HDD.
+    - name: Data drive is mounted
+      ansible.builtin.command: "mountpoint -q {{ backups_mount }}"
+      changed_when: false
+      check_mode: false
+
+    - name: Settings folder (root only)
+      ansible.builtin.file:
+        path: /etc/restic
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    # One file per repository; the backup and storage-check.sh pick up
+    # whatever is in this folder.
+    - name: Repository settings (root only)
+      ansible.builtin.template:
+        src: repo.env.j2
+        dest: "/etc/restic/{{ item }}.env"
+        owner: root
+        group: root
+        mode: "0600"
+      loop: "{{ ['local', 'offsite'] if backups_offsite_repo | length > 0 else ['local'] }}"
+      no_log: true
+
+    - name: No settings left over from a removed off-site repository
+      ansible.builtin.file:
+        path: /etc/restic/offsite.env
+        state: absent
+      when: backups_offsite_repo | length == 0
+
+    - name: Backup scripts
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/usr/local/bin/{{ item }}"
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - restic-repo
+        - restic-backup.sh
+
+    - name: Create missing repositories
+      ansible.builtin.include_tasks: init.yml
+      loop: "{{ ['local', 'offsite'] if backups_offsite_repo | length > 0 else ['local'] }}"
+      loop_control:
+        loop_var: backups_repo
+      when: not ansible_check_mode
+
+    - name: Systemd units for the backup
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - restic-backup.service
+        - restic-backup.timer
+      notify: Reload systemd for backups
+
+    - name: Apply unit changes before enabling the timer
+      ansible.builtin.meta: flush_handlers
+
+    - name: Backup timer is enabled and running
+      ansible.builtin.systemd_service:
+        name: restic-backup.timer
+        enabled: true
+        state: started
+      ignore_errors: "{{ ansible_check_mode }}"

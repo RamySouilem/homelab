@@ -1,0 +1,67 @@
+#!/bin/bash
+# Managed by Ansible (backups role) - edit the template, not this file.
+# Nightly restic backup to every repository in /etc/restic/*.env:
+#   tag configs    last night's HDD copy (made by hdd-backup.sh)
+#   tag minecraft  the newest finished world backup (made by mc-backup)
+# Every {{ backups_maintenance_days }} days it also prunes old snapshots and verifies the
+# repository. A repository is only marked good when all of that worked;
+# storage-check.sh sends the Telegram alert when a mark gets too old.
+set -uo pipefail
+
+MOUNT="{{ backups_mount }}"
+MC_BACKUPS="{{ backups_minecraft_dir }}"
+STATE_DIR="${STATE_DIRECTORY:-/var/lib/restic-backup}"
+PATHS=(
+{% for p in backups_paths %}
+    "{{ p }}"
+{% endfor %}
+)
+
+if ! mountpoint -q "$MOUNT"; then
+    echo "<3>$MOUNT is not mounted, skipping the restic backup" >&2
+    exit 1
+fi
+mkdir -p "$STATE_DIR"
+
+# Skip archives touched in the last 10 minutes: mc-backup may still be
+# writing them.
+world=$(find "$MC_BACKUPS" -maxdepth 1 -type f -name '*.tgz' -mmin +10 -printf '%T@ %p\n' \
+    | sort -n | tail -1 | cut -d' ' -f2-)
+
+backup_repo() {
+    local repo=$1
+    r() { restic-repo "$repo" --quiet --limit-upload {{ backups_upload_limit_kib }} --retry-lock 10m "$@"; }
+
+    r backup --tag configs "${PATHS[@]}" || return 1
+
+    if [ -z "$world" ]; then
+        echo "<3>repo=$repo no Minecraft backup found in $MC_BACKUPS" >&2
+        return 1
+    fi
+    # Unpacked, unchanged parts of the world deduplicate between nights.
+    # No snapshot is saved if gzip fails (truncated archive).
+    r backup --tag minecraft --stdin-filename minecraft-world.tar \
+        --stdin-from-command -- gzip -dc "$world" || return 1
+
+    # Not stamped on failure, so a failed check is retried every night.
+    if [ -z "$(find "$STATE_DIR/$repo.maintained" -mmin -{{ (backups_maintenance_days | int) * 1440 - 720 }} 2>/dev/null)" ]; then
+        r forget --group-by host,tags --prune \
+            --keep-daily {{ backups_keep_daily }} --keep-weekly {{ backups_keep_weekly }} --keep-monthly {{ backups_keep_monthly }} || return 1
+        r check --read-data-subset={{ backups_check_subset }} || return 1
+        touch "$STATE_DIR/$repo.maintained"
+        echo "repo=$repo pruned and verified"
+    fi
+    touch "$STATE_DIR/$repo.ok"
+}
+
+failed=0
+for env in /etc/restic/*.env; do
+    repo=$(basename "$env" .env)
+    if backup_repo "$repo"; then
+        echo "repo=$repo status=ok world=$(basename "$world")"
+    else
+        echo "<3>repo=$repo status=fail restic backup failed, see the lines above" >&2
+        failed=1
+    fi
+done
+exit "$failed"

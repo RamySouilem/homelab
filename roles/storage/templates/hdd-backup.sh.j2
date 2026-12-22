@@ -39,4 +39,5 @@ fi
 find "$DEST/changed" -mindepth 1 -maxdepth 1 -type d \
     -mtime +{{ storage_hdd_keep_changed_days }} -exec rm -rf -- {} +
 
+touch "$DEST/.last-success"  # read by storage-check.sh
 echo "backup ok, $(du -sh "$DEST/latest" | cut -f1) in latest/"
