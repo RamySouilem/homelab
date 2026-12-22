@@ -7,7 +7,7 @@ What's still done by hand, and what I'm planning next, roughly in order.
 - [ ] **Lock down Docker ports.** Published container ports skip `ufw`, so each one needs binding to the right address, for example `127.0.0.1` behind `tailscale serve` for anything that should be Tailscale-only.
 - [x] **A `storage` role** for the NVMe: the fstab entry (by UUID, with `nofail` so a missing drive never blocks boot), the USB power rule, the folder layout and SMART monitoring. It never partitions or formats a disk.
 - [x] **Backups to the other drive.** A weekly copy of the AdGuard config and a nightly copy of the important HDD files onto the NVMe.
-- [ ] **Alerts I'm missing:** when Minecraft is down. (Missing data drive and stalled Minecraft backups now alert on Telegram via the `storage` role.)
+- [x] **Alerts I was missing:** when Minecraft is down, when the OS disk's SMART health looks bad, and when the whole server is down. The last one needs a service outside the house, see [heartbeat.md](heartbeat.md).
 - [x] **Roles for Kiwix and Minecraft**, with their secrets coming from the vault.
 - [ ] **`network`, `adguard`, `tailscale` and `playit`.** These are the risky ones, so they wait for a proper test target.
 - [x] **Off-site backups with restic.** Two drives in one laptop don't help against theft or fire, so configs and the Minecraft world also go to Backblaze B2, encrypted. See [backups.md](backups.md).

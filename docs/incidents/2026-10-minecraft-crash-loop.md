@@ -39,11 +39,9 @@ Nothing told me. I hadn't played for a few days, and when I tried to join on 202
 - [x] Minecraft is pinned to 26.2. I'll only upgrade once Trek supports the new version, and I'll do it on purpose, with a fresh backup first.
 - [x] Backups moved to the NVMe (`/mnt/data/backups/minecraft`), so they no longer share a disk with the world.
 - [x] Container logs now go to Loki and Grafana, so a crash loop is easy to see when I look.
-- [ ] An Uptime Kuma check on port 25565 that alerts to Telegram.
-- [ ] An alert when the newest backup is more than about 26 hours old.
+- [x] A check on the container's health every 15 minutes that alerts to Telegram (in `storage-check`).
+- [x] An alert when the newest backup is more than about 26 hours old.
 - [x] A Minecraft Ansible role, so the pinned version lives in the repo instead of only on the server.
-
-The last three are on the [roadmap](../roadmap.md).
 
 ## Lesson
 
