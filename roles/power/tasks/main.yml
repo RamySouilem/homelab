@@ -67,3 +67,47 @@
     owner: root
     group: root
     mode: "0644"
+
+- name: Ensure curl is installed (charger alert)
+  ansible.builtin.apt:
+    name: curl
+    state: present
+
+- name: Install charger alert script
+  ansible.builtin.template:
+    src: charger-alert.sh.j2
+    dest: /usr/local/bin/charger-alert.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart charger alert
+
+- name: Telegram settings for the charger alert (root only)
+  ansible.builtin.template:
+    src: charger-alert.env.j2
+    dest: /etc/default/charger-alert
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart charger alert
+
+- name: Charger alert service
+  ansible.builtin.template:
+    src: charger-alert.service.j2
+    dest: /etc/systemd/system/charger-alert.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: power_charger_unit
+  notify: Restart charger alert
+
+# In a dry run (--check) a brand-new unit file isn't written, so systemd
+# can't find the service yet: skip instead of failing.
+- name: Charger alert is enabled and running
+  ansible.builtin.systemd_service:
+    name: charger-alert.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and power_charger_unit is changed)

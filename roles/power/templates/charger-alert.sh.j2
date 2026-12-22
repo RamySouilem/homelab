@@ -1,0 +1,119 @@
+#!/bin/bash
+# Managed by Ansible (power role) - edit the template, not this file.
+#
+# Watches the laptop's charger. When it stops delivering power, sends a
+# Telegram message, then a reminder each time the battery drops past one of
+# the levels below, then one message when the charger is back.
+#
+# Every plug/unplug is also logged to the journal (-> Loki), including
+# flickers too short to alert on. A Telegram message that fails to send is
+# retried until it goes out or no longer applies.
+set -u
+
+CHECK_EVERY={{ power_charger_check_seconds }}
+UNPLUGGED_FOR={{ power_charger_unplugged_seconds }}
+PLUGGED_FOR={{ power_charger_plugged_seconds }}
+LOW_LEVELS="{{ power_charger_battery_levels | join(' ') }}"
+SUPPLIES="${POWER_SUPPLY_DIR:-/sys/class/power_supply}"
+# Exists while a "charger disconnected" alert is open. Holds the battery
+# level at the last message, so a restart or reboot doesn't repeat it.
+ALERT_FILE="${STATE_DIRECTORY:-/var/lib/charger-alert}/alerted"
+HOST=$(hostname)
+
+telegram() {
+    if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+        echo "<4>no Telegram chat configured, alert only logged: $1"
+        return 0
+    fi
+    # The URL holds the token: pass it on stdin to keep it out of `ps`.
+    if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN" \
+        | curl -sS --fail --max-time 15 -o /dev/null -K - \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$1"; then
+        echo "event=telegram_sent"
+    else
+        echo "<4>event=telegram_failed msg=\"will retry\""
+        return 1
+    fi
+}
+
+# find_supply <type>: folder of the first power supply of that type
+find_supply() {
+    local dir type
+    for dir in "$SUPPLIES"/*; do
+        read -r type 2>/dev/null < "$dir/type" || continue
+        [ "$type" = "$1" ] && { echo "$dir"; return 0; }
+    done
+    return 1
+}
+
+# value <file>: a whole number from the battery's folder, or nothing
+value() {
+    local v
+    [ -n "$BATTERY" ] && read -r v 2>/dev/null < "$BATTERY/$1" || return 0
+    [[ $v =~ ^-?[0-9]+$ ]] && echo "${v#-}"
+}
+
+# "80%, roughly 95 min left". Batteries report either energy and power or
+# charge and current; both give hours when divided.
+battery_text() {
+    local left rate text="${percent:-?}%"
+    left=$(value energy_now); rate=$(value power_now)
+    if [ -z "$left" ] || [ -z "$rate" ]; then
+        left=$(value charge_now); rate=$(value current_now)
+    fi
+    [ -n "$left" ] && [ "${rate:-0}" -gt 0 ] && text+=", roughly $((left * 60 / rate)) min left"
+    echo "$text"
+}
+
+CHARGER=$(find_supply Mains) || { echo "<3>no charger found in $SUPPLIES"; exit 1; }
+BATTERY=$(find_supply Battery) || { BATTERY=""; echo "<4>no battery found in $SUPPLIES"; }
+
+alerted=""
+[ -e "$ALERT_FILE" ] && { read -r alerted < "$ALERT_FILE"; alerted=${alerted:-100}; }
+online=""
+since=$SECONDS
+
+while true; do
+    # An unreadable value counts as "no change", not as unplugged.
+    now=$online
+    read -r now 2>/dev/null < "$CHARGER/online" || now=$online
+    percent=$(value capacity)
+
+    if [ "$now" != "$online" ]; then
+        online=$now
+        since=$SECONDS
+        if [ "$online" = 0 ]; then
+            echo "<4>event=charger_unplugged battery_pct=${percent:-?}"
+        else
+            echo "event=charger_plugged battery_pct=${percent:-?}"
+        fi
+    fi
+    held=$((SECONDS - since))
+
+    if [ "$online" = 0 ] && [ -z "$alerted" ]; then
+        if [ "$held" -ge "$UNPLUGGED_FOR" ] \
+            && telegram "🔌 $HOST: charger disconnected, running on battery ($(battery_text)). Plug it back in."; then
+            alerted=${percent:-100}
+            echo "$alerted" > "$ALERT_FILE"
+        fi
+    elif [ "$online" = 0 ] && [ -n "$percent" ]; then
+        for level in $LOW_LEVELS; do
+            if [ "$percent" -le "$level" ] && [ "$level" -lt "$alerted" ]; then
+                if telegram "🪫 $HOST: charger still disconnected, battery at $(battery_text). The server and home internet go down when it runs out."; then
+                    alerted=$percent
+                    echo "$alerted" > "$ALERT_FILE"
+                fi
+                break
+            fi
+        done
+    elif [ "$online" = 1 ] && [ -n "$alerted" ]; then
+        if [ "$held" -ge "$PLUGGED_FOR" ] \
+            && telegram "✅ $HOST: charger connected again, battery at ${percent:-?}%."; then
+            alerted=""
+            rm -f "$ALERT_FILE"
+        fi
+    fi
+
+    sleep "$CHECK_EVERY"
+done

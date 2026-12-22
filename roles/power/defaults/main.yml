@@ -11,3 +11,16 @@ power_lid_action: ignore
 
 # Kernel arguments; pcie_aspm=off stops PCIe power saving on the Ethernet chip
 power_grub_cmdline_default: "quiet pcie_aspm=off"
+
+# ---- Charger alert (Telegram) ----
+# The old charger sometimes loses contact, and then the server runs on
+# battery until it dies. Seconds between checks:
+power_charger_check_seconds: 5
+# How long the charger must be gone before alerting (skips brief flickers),
+# and how long it must be back before saying so.
+power_charger_unplugged_seconds: 10
+power_charger_plugged_seconds: 30
+# Remind again when the battery falls to these levels (%).
+power_charger_battery_levels: [50, 25, 10]
+power_telegram_bot_token: "{{ telegram_bot_token | default('') }}"
+power_telegram_chat_id: "{{ telegram_chat_id | default('') }}"

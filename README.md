@@ -78,7 +78,7 @@ flowchart TB
 | Role | What it does |
 |---|---|
 | `base` | Timezone, packages, zram swap, automatic security updates |
-| `power` | Stops the laptop from sleeping when the lid closes, keeps the Ethernet chip awake, and runs a watchdog that resets the link if the router stops answering |
+| `power` | Stops the laptop from sleeping when the lid closes, keeps the Ethernet chip awake, and runs a watchdog that resets the link if the router stops answering. Sends a Telegram alert when the charger disconnects, with reminders as the battery drains |
 | `security` | Key-only SSH, fail2ban, and a `ufw` firewall that allows the LAN and Tailscale and denies everything else |
 | `storage` | The NVMe data drive: fstab entry by UUID with `nofail`, USB power rule, folder layout, a weekly AdGuard config backup and a nightly backup of the HDD's configs onto it, plus Telegram alerts if the drive goes missing, Minecraft backups stop or SMART looks bad. It never partitions or formats a disk |
 | `docker` | Docker CE from Docker's own repo, taking over the existing install. Its log rotation only reaches containers created afterwards, so each app role recreates an older container once |
