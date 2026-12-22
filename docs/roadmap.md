@@ -10,7 +10,7 @@ What's still done by hand, and what I'm planning next, roughly in order.
 - [ ] **Alerts I'm missing:** when Minecraft is down. (Missing data drive and stalled Minecraft backups now alert on Telegram via the `storage` role.)
 - [x] **Roles for Kiwix and Minecraft**, with their secrets coming from the vault.
 - [ ] **`network`, `adguard`, `tailscale` and `playit`.** These are the risky ones, so they wait for a proper test target.
-- [ ] **Off-site backups with restic.** Two drives in one laptop don't help against theft or fire.
+- [x] **Off-site backups with restic.** Two drives in one laptop don't help against theft or fire, so configs and the Minecraft world also go to Backblaze B2, encrypted. See [backups.md](backups.md).
 - [ ] **A full rebuild drill:** a blank machine turned into a working copy of the server, timed and written up.
 - [ ] Cleanups: remove the desktop packages, pin Home Assistant's image, and switch the Docker repo task to `deb822_repository`.
 
@@ -31,12 +31,13 @@ flowchart LR
         CFG["backups/hdd and backups/adguard"]
         Cloud["cloud/ (future)"]
     end
-    Offsite[("Off-site, restic<br/>encrypted")]
+    Offsite[("Backblaze B2, restic<br/>encrypted")]
 
     MCW -- "daily, via RCON" --> MCB
     OS -- "nightly" --> CFG
     Cloud -. "nightly" .-> CloudCopy
-    NVMe -. "planned" .-> Offsite
+    CFG -- "nightly" --> Offsite
+    MCB -- "nightly" --> Offsite
 ```
 
 ## Other projects for this box
