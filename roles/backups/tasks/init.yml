@@ -1,9 +1,10 @@
 ---
 # restic exits with 10 when the repository doesn't exist. Any other error
 # (wrong password, bad key, no network) stops the run instead of creating
-# a second repository.
+# a second repository. The timeout is there because restic retries network
+# errors, such as a wrong endpoint, for 15 minutes.
 - name: "Look for the restic repository: {{ backups_repo }}"
-  ansible.builtin.command: "/usr/local/bin/restic-repo {{ backups_repo }} cat config"
+  ansible.builtin.command: "timeout 120 /usr/local/bin/restic-repo {{ backups_repo }} cat config"
   register: backups_repo_config
   changed_when: false
   failed_when: backups_repo_config.rc not in [0, 10]

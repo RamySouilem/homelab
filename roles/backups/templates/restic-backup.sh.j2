@@ -25,7 +25,7 @@ mkdir -p "$STATE_DIR"
 
 # Skip archives touched in the last 10 minutes: mc-backup may still be
 # writing them.
-world=$(find "$MC_BACKUPS" -maxdepth 1 -type f -name '*.tgz' -mmin +10 -printf '%T@ %p\n' \
+world=$(find "$MC_BACKUPS" -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.tgz' \) -mmin +10 -printf '%T@ %p\n' \
     | sort -n | tail -1 | cut -d' ' -f2-)
 
 backup_repo() {
