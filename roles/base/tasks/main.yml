@@ -63,11 +63,19 @@
   ansible.builtin.service_facts:
   when: base_headless
 
-- name: Stop and disable the desktop login screen
+# No `enabled: false`: gdm is a static unit, so it can't be disabled, and
+# Ansible would report a change on every run. The boot target above is what
+# keeps it from starting.
+- name: Stop the desktop login screen
   ansible.builtin.systemd_service:
     name: "{{ base_display_manager }}"
-    enabled: false
     state: stopped
   when:
     - base_headless
     - base_display_manager ~ '.service' in ansible_facts.services | default({})
+
+- name: Protect critical services from the out-of-memory killer
+  ansible.builtin.include_tasks: oom.yml
+  loop: "{{ base_oom_protected_services }}"
+  loop_control:
+    loop_var: base_oom_service

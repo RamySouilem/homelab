@@ -1,0 +1,42 @@
+---
+# Sets the score in the unit for the next start, and on the running process
+# right away. The service is never restarted: for AdGuard, that would cut
+# DNS and DHCP for the whole house.
+- name: "Find the running process: {{ base_oom_service }}"
+  ansible.builtin.systemd_service:
+    name: "{{ base_oom_service }}"
+  register: base_oom_unit
+
+- name: "Unit folder: {{ base_oom_service }}"
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ base_oom_service }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: "Kill last when memory runs out: {{ base_oom_service }}"
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ base_oom_service }}.service.d/oom.conf"
+    content: |
+      # Managed by Ansible (base role)
+      [Service]
+      OOMScoreAdjust={{ base_oom_score_adjust }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd units
+
+- name: "Read the current score: {{ base_oom_service }}"
+  ansible.builtin.command: "cat /proc/{{ base_oom_unit.status.MainPID }}/oom_score_adj"
+  register: base_oom_current
+  changed_when: false
+  check_mode: false
+  when: base_oom_unit.status.MainPID | default(0) | int > 0
+
+- name: "Apply the score without a restart: {{ base_oom_service }}"
+  ansible.builtin.command: "choom -n {{ base_oom_score_adjust }} -p {{ base_oom_unit.status.MainPID }}"
+  changed_when: true
+  when:
+    - base_oom_unit.status.MainPID | default(0) | int > 0
+    - base_oom_current.stdout | int != base_oom_score_adjust
