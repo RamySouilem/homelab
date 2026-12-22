@@ -1,0 +1,26 @@
+# Managed by Ansible (power role) - edit the template, not this file.
+[Unit]
+Description=Telegram alert when the laptop charger disconnects
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/charger-alert.sh
+# Read by systemd as root, so the service user never needs access to it.
+EnvironmentFile=/etc/default/charger-alert
+StateDirectory=charger-alert
+Restart=always
+RestartSec=30
+SyslogIdentifier=charger-alert
+
+# Only reads battery status and makes HTTPS calls: no privileges needed.
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=32M
+CPUQuota=10%
+
+[Install]
+WantedBy=multi-user.target
