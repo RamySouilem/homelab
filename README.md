@@ -2,6 +2,7 @@
 
 [![Lint](https://github.com/RamySouilem/homelab/actions/workflows/lint.yml/badge.svg)](https://github.com/RamySouilem/homelab/actions/workflows/lint.yml)
 [![Secret scan](https://github.com/RamySouilem/homelab/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/RamySouilem/homelab/actions/workflows/secret-scan.yml)
+[![Server status](https://healthchecks.io/b/2/564d39bf-a7d4-4f43-8d73-122c53032a6b.svg)](docs/heartbeat.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 My home server is an old ASUS laptop running Debian. It does DNS and DHCP for everyone in the house and runs a handful of self-hosted apps. I set it up by hand first. This repo is me rewriting all of that as Ansible, so I can rebuild the machine from a fresh install with one command instead of from memory.
