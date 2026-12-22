@@ -1,0 +1,21 @@
+#!/bin/bash
+# Managed by Ansible (heartbeat role) - edit the template, not this file.
+# Tells an outside service that this server is up and answering DNS.
+# Stays silent when it isn't: the missing ping is what raises the alert.
+set -u
+
+DNS_SERVER="{{ heartbeat_dns_server }}"
+DNS_NAME="{{ heartbeat_dns_name }}"
+
+answer=$(dig +short +time=3 +tries=2 "@$DNS_SERVER" "$DNS_NAME" A 2>/dev/null)
+if ! grep -qE '^[0-9]+(\.[0-9]+){3}$' <<<"$answer"; then
+    echo "<4>$DNS_SERVER didn't resolve $DNS_NAME: no ping sent" >&2
+    exit 1
+fi
+
+# The URL is a secret: pass it on stdin to keep it out of `ps`.
+if ! printf 'url = "%s"\n' "$HEARTBEAT_URL" \
+    | curl -sS --fail --max-time 20 --retry 2 -o /dev/null -K -; then
+    echo "<4>ping failed" >&2
+    exit 1
+fi

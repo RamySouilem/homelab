@@ -1,0 +1,11 @@
+# Managed by Ansible (heartbeat role) - edit the template, not this file.
+[Unit]
+Description=Outside heartbeat
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ heartbeat_interval }}
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

@@ -80,7 +80,7 @@ flowchart TB
 | `base` | Timezone, packages, zram swap, automatic security updates |
 | `power` | Stops the laptop from sleeping when the lid closes, keeps the Ethernet chip awake, and runs a watchdog that resets the link if the router stops answering. Sends a Telegram alert when the charger disconnects, with reminders as the battery drains |
 | `security` | Key-only SSH, fail2ban, and a `ufw` firewall that allows the LAN and Tailscale and denies everything else |
-| `storage` | The NVMe data drive: fstab entry by UUID with `nofail`, USB power rule, folder layout, a weekly AdGuard config backup and a nightly backup of the HDD's configs onto it, plus Telegram alerts if the drive goes missing, Minecraft backups stop or SMART looks bad. It never partitions or formats a disk |
+| `storage` | The NVMe data drive: fstab entry by UUID with `nofail`, USB power rule, folder layout, a weekly AdGuard config backup and a nightly backup of the HDD's configs onto it, plus Telegram alerts if the drive goes missing, backups stop, Minecraft is down or either drive's SMART health looks bad. It never partitions or formats a disk |
 | `docker` | Docker CE from Docker's own repo, taking over the existing install. Its log rotation only reaches containers created afterwards, so each app role recreates an older container once |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
@@ -89,6 +89,7 @@ flowchart TB
 | `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
 | `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale. A "Network drops" dashboard and a Telegram alert sit on top of `netprobe` |
 | `backups` | Encrypted restic backups every night, to the NVMe and off-site to Backblaze B2, with weekly pruning and verification. Setup and restore steps are in [docs/backups.md](docs/backups.md) |
+| `heartbeat` | Pings a service outside the house every 5 minutes while AdGuard answers DNS, so I also hear about it when the server itself is down. Setup is in [docs/heartbeat.md](docs/heartbeat.md) |
 
 Machine-specific values like the interface name and IPs live in `inventory/host_vars`, and secrets live in an encrypted `group_vars/all/vault.yml`.
 

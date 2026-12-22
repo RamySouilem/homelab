@@ -3,13 +3,15 @@
 #
 #   storage-check.sh          is {{ storage_mount }} mounted, and is the newest
 #                             Minecraft backup younger than {{ storage_minecraft_backup_max_age_hours }} h? Did the
-#                             nightly HDD and restic backups succeed?
-#   storage-check.sh smart    SMART health of the data drive
+#                             nightly HDD and restic backups succeed? Is
+#                             the Minecraft server healthy?
+#   storage-check.sh smart    SMART health of the data drive and the OS disk
 #   storage-check.sh test     send a test Telegram message
 #
 # Logs one logfmt line per check to the journal (-> Loki), and sends a
 # Telegram message only when a check changes state: once when it breaks,
-# once when it's fixed. Sends straight to Telegram (not via Grafana)
+# once when it's fixed. A message that can't be sent is kept and retried on
+# the next run. Sends straight to Telegram (not via Grafana)
 # because Loki's data lives on the very drive this watches.
 set -u
 
@@ -20,32 +22,47 @@ MC_MAX_AGE_H={{ storage_minecraft_backup_max_age_hours }}
 NIGHTLY_MAX_AGE_H={{ storage_nightly_backup_max_age_hours }}
 SMART_TYPE="{{ storage_smart_type }}"
 SMART_MAX_USED={{ storage_smart_max_used_percent }}
+HDD_MAX_REALLOCATED={{ storage_smart_hdd_max_reallocated }}
+MC_CONTAINER="{{ storage_minecraft_container }}"
 STATE_DIR="${STATE_DIRECTORY:-/var/lib/storage-check}"
 HOST=$(hostname)
 
+# telegram <text>: 0 sent, 1 failed, 2 not configured
 telegram() {
     if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
         echo "<4>no Telegram chat configured, alert only logged: $1"
-        return 1
+        return 2
     fi
-    curl -sS --fail --max-time 20 -o /dev/null \
-        --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
-        --data-urlencode "text=$1" \
-        "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+    # The URL holds the token: pass it on stdin to keep it out of `ps`.
+    printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN" \
+        | curl -sS --fail --max-time 20 -o /dev/null -K - \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$1" \
         || { echo "<4>Telegram send failed"; return 1; }
 }
 
+# Send what's waiting in <check>.pending. Kept only if sending failed, so an
+# alert raised while the internet is down goes out on a later run.
+send_pending() {
+    local file rc
+    for file in "$STATE_DIR"/*.pending; do
+        [ -e "$file" ] || continue
+        telegram "$(cat "$file")"
+        rc=$?
+        [ "$rc" -eq 1 ] || rm -f "$file"
+    done
+}
+
 # report <check> <ok|fail> <message>: alert only when the state changes.
-# A failed Telegram send isn't retried; the journal still has the line.
 report() {
     local check=$1 status=$2 msg=$3 file="$STATE_DIR/$1" prev
     prev=$(cat "$file" 2>/dev/null || echo ok)
     if [ "$status" = ok ]; then
         echo "check=$check status=ok $msg"
-        [ "$prev" = fail ] && { telegram "✅ $HOST: $check fixed. $msg" || true; }
+        [ "$prev" = fail ] && echo "✅ $HOST: $check fixed. $msg" >> "$file.pending"
     else
         echo "<3>check=$check status=fail $msg"
-        [ "$prev" = ok ] && { telegram "⚠️ $HOST: $check failed. $msg" || true; }
+        [ "$prev" = ok ] && echo "⚠️ $HOST: $check failed. $msg" >> "$file.pending"
     fi
     echo "$status" > "$file"
 }
@@ -123,9 +140,60 @@ check_smart() {
     fi
 }
 
+# Asks Docker for the image's own healthcheck instead of testing the port:
+# Docker can accept connections for a server that is crash-looping. Two bad
+# runs in a row before alerting, so a restart doesn't count.
+check_minecraft() {
+    [ -n "$MC_CONTAINER" ] || return 0
+    local health bad="$STATE_DIR/minecraft.bad"
+{% raw %}
+    health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
+        "$MC_CONTAINER" 2>/dev/null) || health=missing
+{% endraw %}
+    if [ "$health" = healthy ]; then
+        rm -f "$bad"
+        report minecraft ok "health=$health"
+    elif [ -e "$bad" ]; then
+        report minecraft fail "health=$health msg=\"Minecraft is down, see: sudo docker logs --tail 50 $MC_CONTAINER\""
+    else
+        touch "$bad"
+        echo "<4>check=minecraft status=suspect health=$health"
+    fi
+}
+
+# smart_raw <attribute> <smartctl output>: raw value of a SATA attribute
+smart_raw() {
+    awk -v name="$1" '$2 == name { print $10 + 0; exit }' <<<"$2"
+}
+
+check_smart_hdd() {
+    local source dev out moved pending lost
+    source=$(findmnt -no SOURCE /)
+    dev="/dev/$(lsblk -no PKNAME "$source" | head -1)"
+    out=$(smartctl -H -A "$dev" 2>&1)
+    moved=$(smart_raw Reallocated_Sector_Ct "$out")
+    pending=$(smart_raw Current_Pending_Sector "$out")
+    lost=$(smart_raw Offline_Uncorrectable "$out")
+    local numbers="dev=$dev reallocated=${moved:-?} pending=${pending:-?} uncorrectable=${lost:-?}"
+    if ! grep -q 'PASSED' <<<"$out"; then
+        report smart_hdd fail "$numbers msg=\"OS disk: SMART health is not PASSED, run: sudo smartctl -a $dev\""
+    elif [ "${pending:-0}" -gt 0 ] || [ "${lost:-0}" -gt 0 ] || [ "${moved:-0}" -gt "$HDD_MAX_REALLOCATED" ]; then
+        report smart_hdd fail "$numbers msg=\"OS disk has bad sectors: check the backups and plan a replacement\""
+    else
+        report smart_hdd ok "$numbers"
+    fi
+}
+
 mkdir -p "$STATE_DIR"
+# The 15-minute and weekly runs can overlap: one at a time.
+exec 9> "$STATE_DIR/.lock"
+flock 9
 case "${1:-}" in
-    smart) check_smart ;;
+    smart)
+        check_smart
+        check_smart_hdd
+        send_pending
+        ;;
     test)
         if telegram "🧪 $HOST: storage-check test message"; then
             echo "test sent"
@@ -138,6 +206,8 @@ case "${1:-}" in
             check_minecraft_backup
             check_nightly_backups
         fi
+        check_minecraft
+        send_pending
         ;;
     *) echo "usage: $0 [smart|test]" >&2; exit 2 ;;
 esac

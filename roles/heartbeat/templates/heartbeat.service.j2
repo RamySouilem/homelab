@@ -1,0 +1,20 @@
+# Managed by Ansible (heartbeat role) - edit the template, not this file.
+[Unit]
+Description=Tell an outside service that this server is up
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/heartbeat.sh
+# Read by systemd as root, so the service user never needs access to it.
+EnvironmentFile=/etc/default/heartbeat
+SyslogIdentifier=heartbeat
+
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=32M

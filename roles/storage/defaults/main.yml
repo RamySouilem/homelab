@@ -47,6 +47,9 @@ storage_hdd_backup_paths:
   - "/home/{{ admin_user }}/logging"
   - "/home/{{ admin_user }}/.ssh/authorized_keys"
   - /opt/AdGuardHome/AdGuardHome.yaml
+  - /opt/AdGuardHome/data/leases.json  # DHCP leases, incl. static ones
+  - /var/lib/tailscale      # this machine's Tailscale identity
+  - /etc/playit             # tunnel agent secret
   - /DATA/AppData           # CasaOS apps' data, incl. Uptime Kuma
   - /var/lib/casaos
   - /etc/casaos
@@ -62,6 +65,7 @@ storage_hdd_backup_paths:
   - /etc/ssh/sshd_config.d
   - /etc/fail2ban/jail.d
   - /etc/ufw
+  - /etc/sysctl.d           # IP forwarding for the exit node
   - /etc/docker/daemon.json
   - /usr/local/bin
 # rsync patterns. Big or re-downloadable data stays out: the world is
@@ -82,15 +86,22 @@ storage_hdd_backup_excludes:
 
 # ---- Health checks and Telegram alerts ----
 # Every 15 minutes: is the drive mounted, and is the newest Minecraft
-# backup recent? Weekly: SMART health. Alerts go to Telegram when a check
-# changes state (one message when it breaks, one when it's fixed).
+# backup recent, and is Minecraft healthy? Weekly: SMART health of both
+# drives. Alerts go to Telegram when a check changes state (one message when
+# it breaks, one when it's fixed), and are retried until they get through.
 storage_check_interval: 15min
 storage_smart_schedule: "Mon *-*-* 09:00"
 # mc-backup runs every 24 h, so 26 h without a new file means it stopped.
 storage_minecraft_backup_max_age_hours: 26
 # Same idea for the nightly hdd-backup and restic (backups role) runs.
 storage_nightly_backup_max_age_hours: 26
+# Container to watch, by its Docker healthcheck (a real server ping, so a
+# crash loop counts as down). Empty: don't check.
+storage_minecraft_container: minecraft
 # Warn when the NVMe's wear indicator ("Percentage Used") passes this.
 storage_smart_max_used_percent: 80
+# Warn when the OS disk (a SATA HDD) has more remapped sectors than this.
+# Sectors it can't read at all always warn.
+storage_smart_hdd_max_reallocated: 0
 storage_telegram_bot_token: "{{ telegram_bot_token | default('') }}"
 storage_telegram_chat_id: "{{ telegram_chat_id | default('') }}"

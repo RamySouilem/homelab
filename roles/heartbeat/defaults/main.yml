@@ -1,0 +1,15 @@
+---
+# Heartbeat to a service outside the house (e.g. healthchecks.io). Every
+# other alert is sent by this server, so none of them can say it's dead.
+# When the pings stop, the outside service sends the alert instead.
+#
+# The ping URL works like a password (anyone who has it can fake a ping),
+# so it lives in the vault. Without it nothing is installed.
+# Setup: docs/heartbeat.md
+heartbeat_url: "{{ vault_heartbeat_url | default('') }}"
+heartbeat_interval: 5min
+
+# Only ping while AdGuard answers DNS queries: a server that is up but
+# can't resolve names is an outage for the house too.
+heartbeat_dns_server: "{{ server_ip }}"
+heartbeat_dns_name: example.com
