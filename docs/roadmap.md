@@ -12,7 +12,7 @@ What's still done by hand, and what I'm planning next, roughly in order.
 - [ ] **`network`, `adguard`, `tailscale` and `playit`.** These are the risky ones, so they wait for a proper test target.
 - [ ] **Off-site backups with restic.** Two drives in one laptop don't help against theft or fire.
 - [ ] **A full rebuild drill:** a blank machine turned into a working copy of the server, timed and written up.
-- [ ] Cleanups: remove the desktop packages, pin Home Assistant's image, and switch the Docker repo task to `deb822_repository`.
+- [ ] Cleanups: remove the desktop packages and pin Home Assistant's image.
 
 ## Storage and backups
 
