@@ -20,20 +20,22 @@ minecraft_version: "26.2"
 minecraft_env:
   EULA: "TRUE"
   TYPE: PAPER
-  MEMORY: 4G            # Java heap
+  MEMORY: 2G            # Java heap; 4G left too little for everything else
   USE_AIKAR_FLAGS: "TRUE"
   ONLINE_MODE: "FALSE"
-  ENABLE_WHITELIST: "FALSE"
-  WHITELIST: Exilio
+  # The names live in whitelist.json on the server, not here: this repo is
+  # public, and in offline mode a name is all it takes to join. Add players
+  # with `sudo docker exec minecraft rcon-cli whitelist add <name>`.
+  ENABLE_WHITELIST: "TRUE"
   VIEW_DISTANCE: "8"
   SIMULATION_DISTANCE: "6"
 # Per-host additions or overrides, merged over minecraft_env.
 minecraft_extra_env: {}
 
-# Container memory caps. CasaOS's default (all RAM, i.e. no real limit),
-# kept as-is for now; to be lowered later (heap 4G + JVM overhead).
-minecraft_memory_limit: "8208252928"
-minecraft_backup_memory_limit: "8208252928"
+# Container memory caps. Minecraft's leaves 1G on top of the heap for the
+# JVM itself, so raise both together.
+minecraft_memory_limit: 3G
+minecraft_backup_memory_limit: 512M
 
 # Backups go to the NVMe, so they never share a disk with the world.
 minecraft_backup_dir: /mnt/data/backups/minecraft

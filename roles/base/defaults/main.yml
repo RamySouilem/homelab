@@ -22,6 +22,12 @@ base_admin_groups:
   - adm
   - systemd-journal
 
+# Services the kernel should kill last when memory runs out. AdGuard is the
+# house's DNS and DHCP. Range: -1000 (never) to 1000 (first).
+base_oom_protected_services:
+  - AdGuardHome
+base_oom_score_adjust: -900
+
 # Headless: boot to the text console, no desktop login screen (saves RAM and
 # stops GDM's lock-screen auth errors). Packages stay installed; to get the
 # desktop back set base_headless: false and run

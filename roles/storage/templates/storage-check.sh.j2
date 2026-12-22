@@ -22,7 +22,6 @@ MC_MAX_AGE_H={{ storage_minecraft_backup_max_age_hours }}
 NIGHTLY_MAX_AGE_H={{ storage_nightly_backup_max_age_hours }}
 SMART_TYPE="{{ storage_smart_type }}"
 SMART_MAX_USED={{ storage_smart_max_used_percent }}
-HDD_MAX_REALLOCATED={{ storage_smart_hdd_max_reallocated }}
 MC_CONTAINER="{{ storage_minecraft_container }}"
 STATE_DIR="${STATE_DIRECTORY:-/var/lib/storage-check}"
 HOST=$(hostname)
@@ -166,21 +165,43 @@ smart_raw() {
     awk -v name="$1" '$2 == name { print $10 + 0; exit }' <<<"$2"
 }
 
+# The OS disk is old and already has a few remapped sectors, so a fixed limit
+# would either alert forever or miss new damage. Instead, the counts of the
+# previous run are kept and every increase sends its own message. The first
+# run only records them.
 check_smart_hdd() {
-    local source dev out moved pending lost
+    local source dev out name value prev grew="" numbers="" unreadable=0
+    local counts="$STATE_DIR/smart_hdd.counts"
     source=$(findmnt -no SOURCE /)
     dev="/dev/$(lsblk -no PKNAME "$source" | head -1)"
     out=$(smartctl -H -A "$dev" 2>&1)
-    moved=$(smart_raw Reallocated_Sector_Ct "$out")
-    pending=$(smart_raw Current_Pending_Sector "$out")
-    lost=$(smart_raw Offline_Uncorrectable "$out")
-    local numbers="dev=$dev reallocated=${moved:-?} pending=${pending:-?} uncorrectable=${lost:-?}"
+    : > "$counts.new"
+    for name in Reallocated_Sector_Ct Reported_Uncorrect Current_Pending_Sector Offline_Uncorrectable; do
+        value=$(smart_raw "$name" "$out")
+        prev=$(awk -v name="$name" '$1 == name { print $2 }' "$counts" 2>/dev/null)
+        numbers+=" $name=${value:-?}"
+        # Not reported this time: keep the old count to compare with later.
+        [ -n "${value:-$prev}" ] && echo "$name ${value:-$prev}" >> "$counts.new"
+        [ -n "$value" ] || continue
+        [ -n "$prev" ] && [ "$value" -gt "$prev" ] && grew+=" $name $prev -> $value."
+        case "$name" in
+            Current_Pending_Sector | Offline_Uncorrectable)
+                [ "$value" -gt 0 ] && unreadable=1 ;;
+        esac
+    done
+    mv "$counts.new" "$counts"
+
+    if [ -n "$grew" ]; then
+        echo "<3>check=smart_hdd event=grew dev=$dev msg=\"$grew\""
+        echo "⚠️ $HOST: the OS disk is getting worse.$grew Check the backups and plan a replacement." \
+            >> "$STATE_DIR/smart_hdd.pending"
+    fi
     if ! grep -q 'PASSED' <<<"$out"; then
-        report smart_hdd fail "$numbers msg=\"OS disk: SMART health is not PASSED, run: sudo smartctl -a $dev\""
-    elif [ "${pending:-0}" -gt 0 ] || [ "${lost:-0}" -gt 0 ] || [ "${moved:-0}" -gt "$HDD_MAX_REALLOCATED" ]; then
-        report smart_hdd fail "$numbers msg=\"OS disk has bad sectors: check the backups and plan a replacement\""
+        report smart_hdd fail "dev=$dev$numbers msg=\"OS disk: SMART health is not PASSED, run: sudo smartctl -a $dev\""
+    elif [ "$unreadable" = 1 ]; then
+        report smart_hdd fail "dev=$dev$numbers msg=\"OS disk has sectors it can't read: check the backups and plan a replacement\""
     else
-        report smart_hdd ok "$numbers"
+        report smart_hdd ok "dev=$dev$numbers"
     fi
 }
 
