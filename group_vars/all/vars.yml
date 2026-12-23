@@ -17,6 +17,8 @@ port_uptime_kuma: 3001
 port_kiwix: 8090
 port_maps: 8097
 port_minecraft: 25565
+# Ollama (ollama role): loopback only, no login
+port_ollama: 11434
 
 # ---- Secrets (real values live in vault.yml) ----
 minecraft_rcon_password: "{{ vault_minecraft_rcon_password }}"
