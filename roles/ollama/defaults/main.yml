@@ -1,0 +1,31 @@
+---
+# Ollama: runs small language models on the CPU, for the offline assistant.
+# Pinned on purpose: upgrade it here. The image is about 9 GB unpacked,
+# because it also carries GPU libraries this laptop can't use.
+ollama_image: ollama/ollama:0.40.25
+
+# Compose file and speed test live with the other apps, on the HDD.
+ollama_dir: "{{ apps_root }}/ollama"
+
+# Models live on the NVMe: they're read from disk each time one is loaded.
+# Not backed up, since they can be downloaded again.
+ollama_data_mount: /mnt/data
+ollama_data_dir: "{{ ollama_data_mount }}/ollama"
+
+# Loopback only: Ollama has no login, and published Docker ports skip ufw.
+ollama_port: "{{ port_ollama }}"
+
+# Fits a 3B model at 4 bits with the context below. Swap isn't allowed on
+# top, so a model that's too big gets killed instead of slowing the server.
+ollama_memory_limit: 3G
+# 0 to 1000, higher is killed first when the whole server runs out of memory.
+# A model can simply be loaded again; AdGuard and Minecraft matter more.
+ollama_oom_score_adj: 800
+# Share of the CPU when it's busy. The other apps have 90 (CasaOS's value), so
+# Minecraft goes first. When the CPU is idle, Ollama still gets all of it.
+ollama_cpu_shares: 20
+
+# Tokens of context (question, passages and answer). More costs more memory.
+ollama_context_length: 4096
+# How long a model stays in memory after its last use.
+ollama_keep_alive: 5m

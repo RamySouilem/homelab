@@ -14,5 +14,6 @@
     - minecraft
     - netprobe
     - logging
+    - ollama
     - backups
     - heartbeat
