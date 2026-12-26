@@ -90,6 +90,7 @@ flowchart TB
 | `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
 | `logging` | Alloy ships the systemd journal and all container logs to Loki, with Grafana on top. Memory-capped, stored on the NVMe, and only reachable over Tailscale. A "Network drops" dashboard and a Telegram alert sit on top of `netprobe` |
 | `ollama` | Runs small language models on the CPU for the [offline assistant](docs/roadmap.md#offline-ai-assistant) I'm building. Memory-capped, last in line for the CPU, and only reachable from the server itself. Comes with a [speed test](docs/ollama.md) for choosing a model |
+| `assistant` | A web page that answers repair questions from the offline iFixit library, using the model in Ollama, with links to the source pages. Read-only container, memory-capped, and only reachable over Tailscale. Setup is in [docs/assistant.md](docs/assistant.md) |
 | `backups` | Encrypted restic backups every night, to the NVMe and off-site to Backblaze B2, with weekly pruning and verification. Setup and restore steps are in [docs/backups.md](docs/backups.md) |
 | `heartbeat` | Pings a service outside the house every 5 minutes while AdGuard answers DNS, so I also hear about it when the server itself is down. Setup is in [docs/heartbeat.md](docs/heartbeat.md) |
 

@@ -1,0 +1,61 @@
+---
+- name: Look for the source code and the search index
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ assistant_source_dir }}/Dockerfile"
+    - "{{ assistant_data_dir }}/lancedb"
+    - "{{ assistant_data_dir }}/models"
+  register: assistant_needs
+
+- name: Stop if the data drive, the source code or the search index is missing
+  ansible.builtin.assert:
+    that:
+      - assistant_data_mount in (ansible_facts.mounts | map(attribute='mount') | list)
+      - assistant_needs.results | map(attribute='stat.exists') is all
+    fail_msg: >-
+      Needs {{ assistant_data_mount }} mounted, and
+      {{ assistant_needs.results | map(attribute='item') | join(', ') }}.
+      See docs/assistant.md.
+
+- name: Assistant folder
+  ansible.builtin.file:
+    path: "{{ assistant_dir }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
+  register: assistant_folder
+
+- name: Assistant compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ assistant_dir }}/docker-compose.yml"
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0644"
+
+# Always builds, so new source code is picked up. Without changes it's all cached.
+- name: Assistant container is built and up
+  community.docker.docker_compose_v2:
+    project_src: "{{ assistant_dir }}"
+    state: present
+    build: always
+  when: not (ansible_check_mode and assistant_folder is changed)
+
+- name: What Tailscale already serves
+  ansible.builtin.command: tailscale serve status --json
+  register: assistant_serve_status
+  changed_when: false
+  check_mode: false
+  when: assistant_tailscale_serve
+
+- name: Expose the assistant on the tailnet only (http://debian:{{ assistant_port }}/)
+  ansible.builtin.command: >-
+    tailscale serve --bg --http={{ assistant_port }}
+    http://127.0.0.1:{{ assistant_port }}
+  changed_when: true
+  when:
+    - assistant_tailscale_serve
+    - (assistant_port | string) not in
+      ((assistant_serve_status.stdout | default('{}', true) | from_json).TCP | default({}))

@@ -1,0 +1,36 @@
+# Managed by Ansible (assistant role) - edit the template, not this file
+services:
+  assistant:
+    container_name: assistant
+    build: {{ assistant_source_dir }}
+    image: offline-assistant
+    restart: unless-stopped
+    # Host network, because Ollama only listens on the server's loopback address.
+    network_mode: host
+    command:
+      - python
+      - -m
+      - assistant.server
+      - --data=/data
+      - --web=web
+      - --host=127.0.0.1
+      - --port={{ assistant_port }}
+      - --ollama=http://127.0.0.1:{{ port_ollama }}
+      - --kiwix={{ assistant_kiwix_url }}
+    volumes:
+      - {{ assistant_data_dir }}:/data:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:{{ assistant_port }}/api/health', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 60s
+    cpu_shares: {{ assistant_cpu_shares }}
+    oom_score_adj: {{ assistant_oom_score_adj }}
+    mem_limit: {{ assistant_memory_limit }}
+    memswap_limit: {{ assistant_memory_limit }}

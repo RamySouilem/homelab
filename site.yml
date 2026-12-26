@@ -15,5 +15,6 @@
     - netprobe
     - logging
     - ollama
+    - assistant
     - backups
     - heartbeat
