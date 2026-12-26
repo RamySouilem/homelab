@@ -22,8 +22,8 @@ It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done 
 | CasaOS, my at-a-glance dashboard | AdGuard Home, DNS and ad blocking for the house |
 | ![Offline world map](docs/images/world-map.png) | ![Kiwix](docs/images/kiwix.png) |
 | An offline world map (MapLibre + Protomaps) | Offline Wikipedia and iFixit with Kiwix |
-| ![Dot's start page, asking "What needs fixing?"](docs/images/dot.png) | ![Minecraft world](docs/images/minecraft.jpg) |
-| Dot, the offline repair assistant I'm building | The Minecraft server, a Paper world with the Trek datapack |
+| ![Dot's start page, asking "What do you want to know?"](docs/images/dot.png) | ![Minecraft world](docs/images/minecraft.jpg) |
+| Dot, the offline assistant I'm building | The Minecraft server, a Paper world with the Trek datapack |
 
 ## What's on it
 
@@ -33,7 +33,7 @@ It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done 
 - **Minecraft** with daily backups, shared with friends through a playit.gg tunnel
 - **Kiwix** and an **offline world map**
 - **Home Assistant**, controlling a WiZ lamp entirely over the LAN
-- **Dot**, a chatbot I'm building that answers repair questions from the offline iFixit library, with links to its sources. Everything runs on the server's CPU, no cloud involved
+- **Dot**, a chatbot I'm building that answers questions from the offline Wikipedia and iFixit libraries, with links to its sources. Everything runs on the server's CPU, no cloud involved
 - **Uptime Kuma** for alerts to Telegram, and **Grafana + Loki** for logs
 
 Since the server hands out IP addresses, a bad change takes the whole house offline, not just the server. That's the reason for most of the habits further down.
