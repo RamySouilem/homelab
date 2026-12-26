@@ -1,8 +1,8 @@
 # Dot, the offline assistant
 
-The `assistant` role runs Dot, a web page at `http://debian:8100/`, reachable over Tailscale only. It answers repair questions from the offline iFixit library, with links to the pages it used. The code is in its own repo, `offline-assistant`.
+The `assistant` role runs Dot, a web page at `http://debian:8100/`, reachable over Tailscale only. It answers repair questions from the offline iFixit library and other questions from the offline Wikipedia, with links to the pages it used. The code is in its own repo, `offline-assistant`.
 
-It needs three things on the server first. The role stops with a message if one of the last two is missing.
+It needs four things on the server first. The role stops with a message if one of the last three is missing.
 
 1. The language model, in Ollama:
 
@@ -12,6 +12,7 @@ It needs three things on the server first. The role stops with a message if one 
 
 2. A copy of the `offline-assistant` repo in `~/offline-assistant`. The image is built from it.
 3. The search index in `/mnt/data/rag`. Building it takes about 6.5 hours for iFixit. The steps are in the README of that repo.
+4. The Wikipedia file that Kiwix uses, in `~/kiwix/zim`. Dot searches it with the index inside the file, so there's nothing to build. After a new download, change `assistant_wikipedia_name` in the role's defaults.
 
 ## Updating it
 

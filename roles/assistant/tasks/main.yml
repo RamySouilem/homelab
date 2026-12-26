@@ -1,5 +1,5 @@
 ---
-- name: Look for the source code and the search index
+- name: Look for the source code, the search index and Wikipedia
   ansible.builtin.stat:
     path: "{{ item }}"
   loop:
@@ -8,9 +8,10 @@
     - "{{ assistant_source_dir }}/src/assistant/ratings.py"
     - "{{ assistant_data_dir }}/lancedb"
     - "{{ assistant_data_dir }}/models"
+    - "{{ assistant_wikipedia_file }}"
   register: assistant_needs
 
-- name: Stop if the data drive, the source code or the search index is missing
+- name: Stop if the data drive or one of those is missing
   ansible.builtin.assert:
     that:
       - assistant_data_mount in (ansible_facts.mounts | map(attribute='mount') | list)
