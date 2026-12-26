@@ -1,0 +1,24 @@
+---
+# Offline assistant: a web page that answers questions from the Kiwix library.
+# Uses the model in Ollama (ollama role) and links to Kiwix (kiwix role).
+assistant_dir: "{{ apps_root }}/assistant"
+
+# Checkout of the offline-assistant repo on the server. The image is built from it.
+assistant_source_dir: "{{ apps_root }}/offline-assistant"
+
+# Index and search model, on the NVMe. Built by hand once, because it takes hours.
+assistant_data_mount: /mnt/data
+assistant_data_dir: "{{ assistant_data_mount }}/rag"
+
+# Loopback only: the page has no login. `tailscale serve` opens it to the tailnet.
+assistant_port: "{{ port_assistant }}"
+assistant_tailscale_serve: true
+# Links to the source pages use Kiwix's address on the tailnet.
+assistant_kiwix_url: "http://{{ assistant_hostname }}:{{ port_kiwix }}"
+assistant_hostname: debian
+
+# Uses about 700 MB. Swap isn't allowed on top, so a leak can't slow the server.
+assistant_memory_limit: 1200M
+# Same as Ollama: killed before AdGuard and Minecraft, and last in line for the CPU.
+assistant_oom_score_adj: 800
+assistant_cpu_shares: 20

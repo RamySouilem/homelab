@@ -19,6 +19,8 @@ port_maps: 8097
 port_minecraft: 25565
 # Ollama (ollama role): loopback only, no login
 port_ollama: 11434
+# Offline assistant (assistant role): loopback only, reached over Tailscale
+port_assistant: 8100
 
 # ---- Secrets (real values live in vault.yml) ----
 minecraft_rcon_password: "{{ vault_minecraft_rcon_password }}"
