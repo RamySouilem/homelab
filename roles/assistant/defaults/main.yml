@@ -10,6 +10,11 @@ assistant_source_dir: "{{ apps_root }}/offline-assistant"
 assistant_data_mount: /mnt/data
 assistant_data_dir: "{{ assistant_data_mount }}/rag"
 
+# 👍 and 👎 from the page, with the question and answer. In the nightly backup
+# (storage role), because unlike the index it can't be built again.
+assistant_ratings_dir: "{{ assistant_dir }}/ratings"
+assistant_uid: "1000"  # USER in the image's Dockerfile
+
 # Loopback only: the page has no login. `tailscale serve` opens it to the tailnet.
 assistant_port: "{{ port_assistant }}"
 assistant_tailscale_serve: true

@@ -45,6 +45,7 @@ storage_hdd_backup_paths:
   - "/home/{{ admin_user }}/maps"
   - "/home/{{ admin_user }}/homeassistant"
   - "/home/{{ admin_user }}/logging"
+  - "/home/{{ admin_user }}/assistant"  # Dot's ratings
   - "/home/{{ admin_user }}/.ssh/authorized_keys"
   - /opt/AdGuardHome/AdGuardHome.yaml
   - /opt/AdGuardHome/data/leases.json  # DHCP leases, incl. static ones
