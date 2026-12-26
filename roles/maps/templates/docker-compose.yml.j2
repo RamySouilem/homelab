@@ -30,11 +30,13 @@ services:
 networks:
     default:
         name: maps_default
+# The container's own icon label keeps the old address: changing a label
+# recreates the container, and the dashboard reads this block instead.
 x-casaos:
     author: self
     category: self
     hostname: ""
-    icon: https://cdn-icons-png.flaticon.com/512/865/865060.png
+    icon: "{{ casaos_icons_url }}/world-map.svg"
     index: /
     is_uncontrolled: false
     port_map: "{{ maps_port }}"

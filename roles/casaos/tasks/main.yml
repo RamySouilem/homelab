@@ -1,0 +1,21 @@
+---
+# The tiles themselves are the x-casaos blocks in each app's compose file.
+# Serving the icons from here keeps the dashboard complete without internet.
+- name: Look for the CasaOS web folder
+  ansible.builtin.stat:
+    path: "{{ casaos_www_dir }}/index.html"
+  register: casaos_www
+
+- name: Stop if CasaOS isn't where it should be
+  ansible.builtin.assert:
+    that: casaos_www.stat.exists
+    fail_msg: "No CasaOS web page in {{ casaos_www_dir }} - set casaos_www_dir to the folder casaos-gateway serves."
+
+- name: Tile icons
+  ansible.builtin.copy:
+    src: icons/
+    dest: "{{ casaos_www_dir }}{{ casaos_icons_url }}/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"

@@ -1,0 +1,4 @@
+---
+# CasaOS itself is installed by hand. This role only adds the tile icons.
+# Its web server serves everything in this folder on port 80.
+casaos_www_dir: /var/lib/casaos/www

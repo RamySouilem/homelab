@@ -34,3 +34,18 @@ services:
     oom_score_adj: {{ assistant_oom_score_adj }}
     mem_limit: {{ assistant_memory_limit }}
     memswap_limit: {{ assistant_memory_limit }}
+
+# CasaOS dashboard tile. Dot only answers on the Tailscale name.
+x-casaos:
+  author: self
+  category: self
+  main: assistant
+  title:
+    custom: Dot
+  icon: "{{ casaos_icons_url }}/dot.svg"
+  scheme: http
+  hostname: "{{ assistant_hostname }}"
+  port_map: "{{ assistant_port }}"
+  index: /
+  # Hides CasaOS's own update button: Ansible sets the version.
+  is_uncontrolled: true
