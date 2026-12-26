@@ -8,7 +8,7 @@
     - "{{ assistant_source_dir }}/src/assistant/ratings.py"
     - "{{ assistant_data_dir }}/lancedb"
     - "{{ assistant_data_dir }}/models"
-    - "{{ assistant_wikipedia_file }}"
+    - "{{ assistant_wikipedia_dir }}/{{ assistant_wikipedia_name }}"
   register: assistant_needs
 
 - name: Stop if the data drive or one of those is missing

@@ -12,7 +12,7 @@ It needs four things on the server first. The role stops with a message if one o
 
 2. A copy of the `offline-assistant` repo in `~/offline-assistant`. The image is built from it.
 3. The search index in `/mnt/data/rag`. Building it takes about 6.5 hours for iFixit. The steps are in the README of that repo.
-4. The Wikipedia file that Kiwix uses, in `~/kiwix/zim`. Dot searches it with the index inside the file, so there's nothing to build. After a new download, change `assistant_wikipedia_name` in the role's defaults.
+4. The Wikipedia file that Kiwix uses, in `/mnt/data/kiwix`. It's on the NVMe because Dot reads many small pieces of it for every answer, which is slow on the hard disk. Dot searches it with the index inside the file, so there's nothing to build. After a new download, change `wikipedia_zim` in `group_vars/all/vars.yml`.
 
 ## Updating it
 
@@ -31,6 +31,8 @@ Good answers go into the new file. The ones whose right page isn't known, such a
 The questions are private, so don't commit that file to a public repo.
 
 ## If something is wrong
+
+If the NVMe drops out and comes back, restart the containers that read Wikipedia from it: `sudo docker restart kiwix assistant`. Until then, Kiwix only has iFixit.
 
 ```
 sudo docker logs --tail 50 assistant

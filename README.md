@@ -27,7 +27,7 @@ It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done 
 
 ## What's on it
 
-- **Hardware:** ASUS X541U, 2 cores, 8 GB RAM, a 500 GB HDD for the OS and a 512 GB NVMe over USB for backups and data
+- **Hardware:** ASUS X541U, 2 cores, 8 GB RAM, a 500 GB HDD for the OS and a 512 GB NVMe over USB for backups, Wikipedia and Dot's search index
 - **AdGuard Home:** DNS and DHCP for the whole house
 - **Tailscale:** remote access, so there are no open ports on the router
 - **Minecraft** with daily backups, shared with friends through a playit.gg tunnel
@@ -86,7 +86,7 @@ flowchart TB
 | `casaos` | The dashboard's icons, served by the server itself so the page still looks right without internet |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
-| `kiwix` | Offline Wikipedia and iFixit. Stops before deploying if a file is missing or half downloaded, since one broken file crashes the whole library |
+| `kiwix` | Offline Wikipedia and iFixit. Wikipedia is on the NVMe, because Dot searches it for every answer. Stops before deploying if a file is missing or half downloaded, and keeps serving iFixit if the NVMe is unplugged |
 | `minecraft` | Paper with the version pinned, and daily backups to the NVMe. Stops if the world folder is missing instead of generating a new one |
 | `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
 | `logging` | Alloy ships the system and container logs to Loki, with Grafana on top. Memory-capped and only reachable over Tailscale |

@@ -3,7 +3,12 @@ services:
     kiwix:
         cpu_shares: 90
         command:
-            - '*.zim'
+            # Without the NVMe, the libraries on the HDD still work.
+            - --skipInvalid
+{% for zim in kiwix_zims %}
+            - {{ zim }}
+{% endfor %}
+            - /wikipedia/{{ wikipedia_zim }}
         container_name: kiwix
         deploy:
             resources:
@@ -25,6 +30,12 @@ services:
             - type: bind
               source: {{ kiwix_zim_dir }}
               target: /data
+              read_only: true
+              bind:
+                create_host_path: true
+            - type: bind
+              source: {{ wikipedia_dir }}
+              target: /wikipedia
               read_only: true
               bind:
                 create_host_path: true

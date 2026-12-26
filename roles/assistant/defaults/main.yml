@@ -11,9 +11,9 @@ assistant_data_mount: /mnt/data
 assistant_data_dir: "{{ assistant_data_mount }}/rag"
 
 # Wikipedia, for questions that aren't about repairs. Searched with the index inside
-# the file, so there's nothing to build. The file belongs to the kiwix role.
-assistant_wikipedia_name: wikipedia_en_all_maxi_2026-08.1.zim
-assistant_wikipedia_file: "{{ apps_root }}/kiwix/zim/{{ assistant_wikipedia_name }}"
+# the file, so there's nothing to build. The same file that Kiwix serves.
+assistant_wikipedia_dir: "{{ wikipedia_dir }}"
+assistant_wikipedia_name: "{{ wikipedia_zim }}"
 
 # 👍 and 👎 from the page, with the question and answer. In the nightly backup
 # (storage role), because unlike the index it can't be built again.

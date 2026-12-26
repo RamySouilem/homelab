@@ -14,3 +14,6 @@ docker_apt_keyring: /etc/apt/keyrings/docker.asc
 # recreate a container (docker compose up -d --force-recreate) to pick it up.
 docker_log_max_size: 10m
 docker_log_max_file: 3
+
+# systemd's name for /mnt/data (storage role)
+docker_start_after: mnt-data.mount
