@@ -1,6 +1,6 @@
-# Offline assistant
+# Dot, the offline assistant
 
-The `assistant` role runs a web page at `http://debian:8100/`, reachable over Tailscale only. It answers repair questions from the offline iFixit library, with links to the pages it used. The code is in its own repo, `offline-assistant`.
+The `assistant` role runs Dot, a web page at `http://debian:8100/`, reachable over Tailscale only. It answers repair questions from the offline iFixit library, with links to the pages it used. The code is in its own repo, `offline-assistant`.
 
 It needs three things on the server first. The role stops with a message if one of the last two is missing.
 
