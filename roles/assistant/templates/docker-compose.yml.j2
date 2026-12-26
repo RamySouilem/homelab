@@ -14,6 +14,7 @@ services:
       - --data=/data
       - --web=web
       - --wikipedia=/wikipedia/{{ assistant_wikipedia_name }}
+      - --ratings=/ratings/ratings.jsonl
       - --host=127.0.0.1
       - --port={{ assistant_port }}
       - --ollama=http://127.0.0.1:{{ port_ollama }}
@@ -21,6 +22,7 @@ services:
     volumes:
       - {{ assistant_data_dir }}:/data:ro
       - {{ assistant_wikipedia_file }}:/wikipedia/{{ assistant_wikipedia_name }}:ro
+      - {{ assistant_ratings_dir }}:/ratings
     read_only: true
     tmpfs:
       - /tmp
