@@ -17,11 +17,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The full "ansible" package includes every collection in
+      # collections/requirements.yml, so an Ansible Galaxy outage can't fail CI.
       - name: Install Ansible and ansible-lint
-        run: pip install ansible-core ansible-lint
-
-      - name: Install collections
-        run: ansible-galaxy collection install -r collections/requirements.yml
+        run: pip install ansible ansible-lint
 
       - name: Syntax check
         run: ansible-playbook site.yml --syntax-check
