@@ -23,7 +23,7 @@ It's a work in progress. The [roadmap](docs/roadmap.md) lists what's still done 
 | ![Offline world map](docs/images/world-map.png) | ![Kiwix](docs/images/kiwix.png) |
 | An offline world map (MapLibre + Protomaps) | Offline Wikipedia and iFixit with Kiwix |
 | ![Dot's start page, asking "What needs fixing?"](docs/images/dot.png) | ![Minecraft world](docs/images/minecraft.jpg) |
-| Dot, the offline repair assistant I'm building | The Minecraft server, a Paper world with the Trek datapack |
+| Dot, the offline repair assistant I'm building | The Minecraft server, with the Trek datapack |
 
 ## What's on it
 
@@ -86,7 +86,7 @@ flowchart TB
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
 | `kiwix` | Offline Wikipedia and iFixit. Stops before deploying if a file is missing or half downloaded, since one broken file crashes the whole library |
-| `minecraft` | Paper with the version pinned, and daily backups to the NVMe. Stops if the world folder is missing instead of generating a new one |
+| `minecraft` | Fabric with every version pinned, [one mod](docs/minecraft-mods.md), and daily backups to the NVMe. Stops if the world folder is missing instead of generating a new one |
 | `netprobe` | Pings the router and two outside hosts every 5 seconds and logs each change to the journal, so every outage gets a cause: the laptop's Ethernet link, the router, or the ISP |
 | `logging` | Alloy ships the system and container logs to Loki, with Grafana on top. Memory-capped and only reachable over Tailscale |
 | `ollama` | Runs small language models on the CPU for [Dot](docs/assistant.md). Memory-capped, last in line for the CPU, and only reachable from the server itself. Comes with a [speed test](docs/ollama.md) for choosing a model |

@@ -77,6 +77,12 @@ services:
               target: /data
               bind:
                 create_host_path: true
+            - type: bind
+              source: {{ minecraft_mods_dir }}
+              target: /mods
+              read_only: true
+              bind:
+                create_host_path: false
 networks:
     default:
         name: minecraft_default

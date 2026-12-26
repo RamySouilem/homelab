@@ -1,0 +1,45 @@
+---
+# Paper 26.1+ keeps five world files under the overworld's own folder, where
+# Fabric doesn't look. world_gen_settings.dat holds the seed and the Trek
+# terrain settings: without it, new chunks wouldn't match the old ones.
+# https://docs.papermc.io/paper/migration/
+- name: Find Paper's copies of the world settings
+  ansible.builtin.stat:
+    path: "{{ minecraft_dir }}/data/world/dimensions/minecraft/overworld/data/minecraft/{{ item }}"
+  loop:
+    - game_rules.dat
+    - scheduled_events.dat
+    - wandering_trader.dat
+    - weather.dat
+    - world_gen_settings.dat
+  register: minecraft_paper_files
+
+- name: Stop if the world isn't laid out as expected
+  ansible.builtin.assert:
+    that: minecraft_paper_files.results | map(attribute='stat.exists') | min
+    fail_msg: >-
+      Missing in data/world/dimensions/minecraft/overworld/data/minecraft:
+      {{ minecraft_paper_files.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}.
+      Nothing was changed. Check the world folder before switching to Fabric.
+
+# Needs the old server running, because the backup goes through RCON.
+- name: Take a fresh backup first
+  ansible.builtin.command: docker exec minecraft-backups backup now
+  changed_when: true
+
+- name: Stop Minecraft while its files are copied
+  ansible.builtin.command: docker stop --time 90 minecraft
+  changed_when: true
+
+# Copied, not moved, so Paper's own files stay where they were.
+- name: Copy the world settings to where Fabric reads them
+  ansible.builtin.copy:
+    remote_src: true
+    src: "{{ item.stat.path }}"
+    dest: "{{ minecraft_dir }}/data/world/data/minecraft/"
+    owner: "{{ item.stat.uid }}"
+    group: "{{ item.stat.gid }}"
+    mode: preserve
+  loop: "{{ minecraft_paper_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"

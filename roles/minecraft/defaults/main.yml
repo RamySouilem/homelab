@@ -1,5 +1,5 @@
 ---
-# Minecraft (Paper) plus mc-backup, both from itzg's images. The compose
+# Minecraft (Fabric) plus mc-backup, both from itzg's images. The compose
 # file keeps CasaOS's format; don't edit the app in the CasaOS UI, the next
 # run would undo it.
 minecraft_dir: "{{ apps_root }}/minecraft"
@@ -19,7 +19,10 @@ minecraft_version: "26.2"
 # VERSION, RCON_PASSWORD and TZ are set by the template.
 minecraft_env:
   EULA: "TRUE"
-  TYPE: PAPER
+  TYPE: FABRIC
+  # Pinned like the game itself. Fabric API comes from Modrinth.
+  FABRIC_LOADER_VERSION: "0.20.1"
+  MODRINTH_PROJECTS: "fabric-api:0.154.0+26.2"
   MEMORY: 2G            # Java heap; 4G left too little for everything else
   USE_AIKAR_FLAGS: "TRUE"
   ONLINE_MODE: "FALSE"
@@ -31,6 +34,15 @@ minecraft_env:
   SIMULATION_DISTANCE: "6"
 # Per-host additions or overrides, merged over minecraft_env.
 minecraft_extra_env: {}
+
+# Mods copied to the server by hand, into minecraft_mods_dir. Pathmaker's
+# license is all rights reserved, so the jar can't live in this public repo.
+# The checksum makes sure the file is the one that was looked at.
+# Every player needs the same mods (docs/minecraft-mods.md).
+minecraft_mods_dir: "{{ minecraft_dir }}/mods"
+minecraft_mods:
+  - file: pathmaker-0.6.1-mc26.2.jar
+    sha256: ae0c313de1b2f98351b290283d4e4501b107be0443a35fa0636a0e212954c83e
 
 # Container memory caps. Minecraft's leaves 1G on top of the heap for the
 # JVM itself, so raise both together.

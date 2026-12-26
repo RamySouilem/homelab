@@ -28,6 +28,27 @@
   changed_when: false
   check_mode: false
 
+- name: Check the mod files
+  ansible.builtin.stat:
+    path: "{{ minecraft_mods_dir }}/{{ item.file }}"
+    checksum_algorithm: sha256
+    get_mime: false
+  loop: "{{ minecraft_mods }}"
+  loop_control:
+    label: "{{ item.file }}"
+  register: minecraft_mod_files
+
+- name: Stop if a mod is missing or isn't the expected file
+  ansible.builtin.assert:
+    that: item.stat.checksum | default('') == item.item.sha256
+    fail_msg: >-
+      {{ minecraft_mods_dir }}/{{ item.item.file }} is missing or its
+      checksum doesn't match. See docs/minecraft-mods.md.
+    quiet: true
+  loop: "{{ minecraft_mod_files.results }}"
+  loop_control:
+    label: "{{ item.item.file }}"
+
 # The secret lives in .env (root and ramy only), so --diff on the compose
 # file never prints it. Compose reads .env from the project folder.
 - name: Minecraft secrets
@@ -54,6 +75,17 @@
     tasks_from: log_rotation
   vars:
     docker_log_containers: [minecraft, minecraft-backups]
+
+# The image writes this file when it installs Fabric, so without it the
+# world has only ever been run by Paper.
+- name: Check whether Fabric has run before
+  ansible.builtin.stat:
+    path: "{{ minecraft_dir }}/data/.install-fabric.env"
+  register: minecraft_fabric_installed
+
+- name: Move the world from Paper to Fabric (first time only)
+  ansible.builtin.include_tasks: paper_to_fabric.yml
+  when: not minecraft_fabric_installed.stat.exists
 
 - name: Minecraft containers are up
   community.docker.docker_compose_v2:
