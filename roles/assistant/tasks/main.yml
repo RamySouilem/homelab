@@ -4,6 +4,8 @@
     path: "{{ item }}"
   loop:
     - "{{ assistant_source_dir }}/Dockerfile"
+    # Older code doesn't know the --ratings option and wouldn't start.
+    - "{{ assistant_source_dir }}/src/assistant/ratings.py"
     - "{{ assistant_data_dir }}/lancedb"
     - "{{ assistant_data_dir }}/models"
   register: assistant_needs
@@ -26,6 +28,13 @@
     group: "{{ admin_user }}"
     mode: "0755"
   register: assistant_folder
+
+- name: Folder for the ratings, the only thing the container can change
+  ansible.builtin.file:
+    path: "{{ assistant_ratings_dir }}"
+    state: directory
+    owner: "{{ assistant_uid }}"
+    mode: "0700"
 
 - name: Assistant compose file
   ansible.builtin.template:

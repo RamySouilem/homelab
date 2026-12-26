@@ -17,6 +17,18 @@ It needs three things on the server first. The role stops with a message if one 
 
 Copy the new code to `~/offline-assistant` on the server and run the playbook again. It rebuilds the image and restarts the container.
 
+## Ratings
+
+The 👍 and 👎 under an answer are saved in `~/assistant/ratings/ratings.jsonl`, with the question and the answer. The file survives rebuilds and is in the nightly backup. To turn the ratings into test questions for the search:
+
+```
+sudo docker exec assistant python -m assistant.ratings /ratings/ratings.jsonl > ~/my-questions.jsonl
+```
+
+Good answers go into the new file. The ones whose right page isn't known, such as every 👎, are listed on the screen instead.
+
+The questions are private, so don't commit that file to a public repo.
+
 ## If something is wrong
 
 ```
