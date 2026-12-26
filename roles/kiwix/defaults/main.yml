@@ -1,7 +1,8 @@
 ---
 # Kiwix: offline Wikipedia and iFixit. The ZIM files are bulk data, not
-# Ansible's job: they're downloaded by hand into kiwix_zim_dir and stay on
-# the HDD (re-downloadable, so not backed up).
+# Ansible's job: they're downloaded by hand and not backed up. Wikipedia is on
+# the NVMe (wikipedia_dir in group_vars), the others are in kiwix_zim_dir on
+# the HDD.
 #
 # The compose file keeps CasaOS's format and its x-casaos block, so the
 # "Wikipedia" tile keeps working. Don't edit the app in the CasaOS UI: the
@@ -16,8 +17,7 @@ kiwix_image: ghcr.io/kiwix/kiwix-serve:latest
 kiwix_memory_limit: 1G
 # Tile icon (CasaOS's copy also had utm_* tracking parameters, dropped).
 kiwix_icon: https://thumb.wikimedia.org/wikipedia/en/thumb/8/80/Wikipedia-logo-v2.svg/250px-Wikipedia-logo-v2.svg.png
-# The run stops if any of these is missing from kiwix_zim_dir.
-# (The ".1" is aria2's: it renames a download whose name already exists.)
+# Files in kiwix_zim_dir. Only these and Wikipedia are served, and the run
+# stops if one is missing.
 kiwix_zims:
-  - wikipedia_en_all_maxi_2026-08.1.zim
   - ifixit_en_all_2025-12.zim

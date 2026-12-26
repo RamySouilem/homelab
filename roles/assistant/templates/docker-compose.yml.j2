@@ -21,7 +21,7 @@ services:
       - --kiwix={{ assistant_kiwix_url }}
     volumes:
       - {{ assistant_data_dir }}:/data:ro
-      - {{ assistant_wikipedia_file }}:/wikipedia/{{ assistant_wikipedia_name }}:ro
+      - {{ assistant_wikipedia_dir }}:/wikipedia:ro
       - {{ assistant_ratings_dir }}:/ratings
     read_only: true
     tmpfs:

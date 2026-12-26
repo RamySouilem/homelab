@@ -10,6 +10,13 @@ upstream_dns_servers:
 # Change to /mnt/data once Project 1's drive is in place.
 apps_root: "/home/{{ admin_user }}"
 
+# Wikipedia is the one library on the NVMe: Dot searches it for every answer,
+# which is slow on the HDD (kiwix and assistant roles). Copied there by hand.
+# After a new download, change the name here.
+# (The ".1" is aria2's: it renames a download whose name already exists.)
+wikipedia_dir: /mnt/data/kiwix
+wikipedia_zim: wikipedia_en_all_maxi_2026-08.1.zim
+
 # Tile icons, on CasaOS's own web server (casaos role)
 casaos_icons_url: /homelab-icons
 

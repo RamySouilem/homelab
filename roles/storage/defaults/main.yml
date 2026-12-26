@@ -20,6 +20,7 @@ storage_smart_type: sntrealtek
 storage_user_dirs:
   - backups
   - cloud
+  - kiwix  # Wikipedia
   - rag
 # Backup folders that hold secrets: root only.
 storage_private_dirs:

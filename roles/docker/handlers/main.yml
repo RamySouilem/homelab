@@ -1,4 +1,9 @@
 ---
+# Only rereads the unit files. Containers keep running.
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
 # Restarting dockerd stops and restarts every container (Minecraft, Kiwix,
 # map, Uptime Kuma, Home Assistant, logging). AdGuard is native, so DNS and
 # DHCP are not affected.

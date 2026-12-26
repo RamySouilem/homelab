@@ -61,6 +61,29 @@
     backup: true
   notify: Restart docker
 
+# The mount is "nofail", so nothing at boot waits for it by default. Containers
+# started before it would see an empty folder until their next restart. "After"
+# only waits: without the drive, Docker still starts once the mount gives up.
+- name: Folder for Docker's systemd settings
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Start Docker after the data drive is mounted
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker.service.d/data-drive.conf
+    content: |
+      # Managed by Ansible (docker role)
+      [Unit]
+      After={{ docker_start_after }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
 - name: Ensure Docker is enabled and running
   ansible.builtin.systemd_service:
     name: docker

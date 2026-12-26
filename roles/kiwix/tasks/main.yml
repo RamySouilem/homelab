@@ -1,24 +1,23 @@
 ---
 - name: Check the ZIM files are in place
   ansible.builtin.stat:
-    path: "{{ kiwix_zim_dir }}/{{ item }}"
+    path: "{{ item }}"
     get_checksum: false
     get_mime: false
-  loop: "{{ kiwix_zims }}"
+  loop: "{{ [kiwix_zim_dir] | product(kiwix_zims) | map('join', '/') | list + [wikipedia_dir ~ '/' ~ wikipedia_zim] }}"
   register: kiwix_zim_files
 
 - name: Stop if a ZIM file is missing (download or restore it first)
   ansible.builtin.assert:
     that: kiwix_zim_files.results | map(attribute='stat.exists') | min
     fail_msg: >-
-      Missing in {{ kiwix_zim_dir }}:
-      {{ kiwix_zim_files.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}
+      Missing: {{ kiwix_zim_files.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}
 
-# kiwix-serve crashes on incomplete ZIMs, so an unfinished download in the
-# folder (aria2 or browser leftovers) would take the whole library down.
+# A file that aria2 or a browser is still writing already has its final name,
+# so the check above can't tell that it's incomplete.
 - name: Look for unfinished downloads next to the ZIMs
   ansible.builtin.find:
-    paths: "{{ kiwix_zim_dir }}"
+    paths: ["{{ kiwix_zim_dir }}", "{{ wikipedia_dir }}"]
     patterns: ["*.aria2", "*.part", "*.crdownload", "*.tmp"]
   register: kiwix_partial
 
@@ -26,7 +25,7 @@
   ansible.builtin.assert:
     that: kiwix_partial.matched == 0
     fail_msg: >-
-      Unfinished downloads in {{ kiwix_zim_dir }}:
+      Unfinished downloads:
       {{ kiwix_partial.files | map(attribute='path') | join(', ') }}.
       Let them finish (or delete them) before deploying Kiwix.
 

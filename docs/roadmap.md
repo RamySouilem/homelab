@@ -23,12 +23,13 @@ flowchart LR
     subgraph HDD["500 GB HDD (OS disk)"]
         OS["Debian and service configs"]
         MCW["Minecraft world"]
-        Static["Kiwix library and map tiles<br/>re-downloadable, not backed up"]
+        Static["iFixit library and map tiles<br/>re-downloadable, not backed up"]
         CloudCopy["Copy of cloud/"]
     end
     subgraph NVMe["512 GB NVMe over USB, /mnt/data"]
         MCB["backups/minecraft<br/>daily, 7 days kept"]
         CFG["backups/hdd and backups/adguard"]
+        Wiki["Wikipedia<br/>re-downloadable, not backed up"]
         Cloud["cloud/ (future)"]
     end
     Offsite[("Backblaze B2, restic<br/>encrypted")]
