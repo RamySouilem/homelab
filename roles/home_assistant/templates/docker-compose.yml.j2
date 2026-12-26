@@ -14,3 +14,18 @@ services:
       resources:
         limits:
           memory: {{ home_assistant_memory_limit }}
+
+# CasaOS dashboard tile
+x-casaos:
+  author: self
+  category: self
+  main: homeassistant
+  title:
+    custom: Home Assistant
+  icon: "{{ casaos_icons_url }}/home-assistant.svg"
+  scheme: http
+  hostname: ""
+  port_map: "{{ port_home_assistant }}"
+  index: /
+  # Hides CasaOS's own update button: Ansible sets the version.
+  is_uncontrolled: true

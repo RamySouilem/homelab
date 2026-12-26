@@ -20,3 +20,18 @@ services:
     oom_score_adj: {{ ollama_oom_score_adj }}
     mem_limit: {{ ollama_memory_limit }}
     memswap_limit: {{ ollama_memory_limit }}
+
+# CasaOS dashboard tile. There is no web page to open, so it links to the docs.
+x-casaos:
+  author: self
+  category: self
+  main: ollama
+  title:
+    custom: Ollama
+  icon: "{{ casaos_icons_url }}/ollama.svg"
+  scheme: https
+  hostname: github.com
+  port_map: ""
+  index: /RamySouilem/homelab/blob/main/docs/ollama.md
+  # Hides CasaOS's own update button: Ansible sets the version.
+  is_uncontrolled: true

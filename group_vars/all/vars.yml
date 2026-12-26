@@ -10,6 +10,9 @@ upstream_dns_servers:
 # Change to /mnt/data once Project 1's drive is in place.
 apps_root: "/home/{{ admin_user }}"
 
+# Tile icons, on CasaOS's own web server (casaos role)
+casaos_icons_url: /homelab-icons
+
 # ---- Ports ----
 port_casaos: 80
 port_adguard_web: 3000

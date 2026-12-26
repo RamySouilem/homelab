@@ -39,3 +39,18 @@ networks:
   logging:
     name: {{ logging_mcp_network }}
     external: true
+
+# CasaOS dashboard tile. There is no web page to open, so it links to the docs.
+x-casaos:
+  author: self
+  category: self
+  main: grafana-mcp
+  title:
+    custom: Grafana MCP
+  icon: "{{ casaos_icons_url }}/grafana-mcp.svg"
+  scheme: https
+  hostname: github.com
+  port_map: ""
+  index: /RamySouilem/homelab/blob/main/docs/ai-agents.md
+  # Hides CasaOS's own update button: Ansible sets the version.
+  is_uncontrolled: true

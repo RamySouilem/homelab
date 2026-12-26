@@ -80,13 +80,17 @@ services:
 networks:
     default:
         name: minecraft_default
+# The container's own icon label keeps the old address: changing a label
+# recreates the container, and the dashboard reads this block instead.
 x-casaos:
     author: self
     category: self
     hostname: ""
-    icon: {{ minecraft_icon }}
+    icon: "{{ casaos_icons_url }}/minecraft.png"
     index: /
     is_uncontrolled: false
+    # Show the game's state on the tile, not the backup container's.
+    main: minecraft
     port_map: ""
     scheme: http
     title:

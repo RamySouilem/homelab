@@ -83,6 +83,7 @@ flowchart TB
 | `security` | Key-only SSH, fail2ban, and a `ufw` firewall that allows the LAN and Tailscale and denies everything else |
 | `storage` | The NVMe data drive, nightly config backups onto it, and Telegram alerts if the drive goes missing, backups stop or a disk looks unhealthy. It never partitions or formats a disk |
 | `docker` | Docker CE from Docker's own repo, with log rotation |
+| `casaos` | The dashboard's icons, served by the server itself so the page still looks right without internet |
 | `maps` | The offline map, deployed from a templated Compose file |
 | `home_assistant` | Home Assistant in Docker with host networking, so the firewall still sees its traffic |
 | `kiwix` | Offline Wikipedia and iFixit. Stops before deploying if a file is missing or half downloaded, since one broken file crashes the whole library |

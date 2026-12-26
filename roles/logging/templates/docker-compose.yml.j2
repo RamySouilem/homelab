@@ -75,3 +75,18 @@ services:
       resources:
         limits:
           memory: {{ logging_grafana_memory_limit }}
+
+# CasaOS dashboard tile. Grafana only answers on the Tailscale name.
+x-casaos:
+  author: self
+  category: self
+  main: grafana
+  title:
+    custom: Grafana
+  icon: "{{ casaos_icons_url }}/grafana.svg"
+  scheme: http
+  hostname: debian
+  port_map: "{{ logging_grafana_port }}"
+  index: /
+  # Hides CasaOS's own update button: Ansible sets the version.
+  is_uncontrolled: true
