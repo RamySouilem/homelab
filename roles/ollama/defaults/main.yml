@@ -18,6 +18,9 @@ ollama_port: "{{ port_ollama }}"
 # Fits a 3B model at 4 bits with the context below. Swap isn't allowed on
 # top, so a model that's too big gets killed instead of slowing the server.
 ollama_memory_limit: 3G
+# MB of earlier prompts to remember, so they don't have to be read again. This is
+# on top of the model, and has to fit in the limit above.
+ollama_prompt_cache_mb: 256
 # 0 to 1000, higher is killed first when the whole server runs out of memory.
 # A model can simply be loaded again; AdGuard and Minecraft matter more.
 ollama_oom_score_adj: 800

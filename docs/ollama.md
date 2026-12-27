@@ -37,6 +37,16 @@ A model is skipped if loading it would leave the server short of memory. To make
 
 Other options: `./bench.py --help`.
 
+## Memory
+
+The container may use 3 GB. The model takes most of that, and Ollama also remembers earlier prompts so it doesn't have to read them again. By default that memory can grow to 8 GB, whatever the container's limit is. In a test with the same limit, a few of Dot's questions in a row were enough to get Ollama killed. `ollama_prompt_cache_mb` in the [role's defaults](../roles/ollama/defaults/main.yml) keeps it to 256 MB.
+
+To see if it was ever killed for this:
+
+```
+sudo journalctl -k --grep "Killed process"
+```
+
 ## Everyday commands
 
 ```

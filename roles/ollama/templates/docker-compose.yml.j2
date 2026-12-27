@@ -12,6 +12,8 @@ services:
       # One model and one request at a time: there's no memory for more.
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_NUM_PARALLEL: "1"
+      # For the model server inside Ollama, which otherwise allows itself 8 GB.
+      LLAMA_ARG_CACHE_RAM: "{{ ollama_prompt_cache_mb }}"
       # Local models only, so no question can leave the house.
       OLLAMA_NO_CLOUD: "1"
     volumes:
