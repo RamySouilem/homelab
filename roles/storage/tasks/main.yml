@@ -79,7 +79,7 @@
     path: "{{ storage_minecraft_backups }}"
     state: directory
 
-- name: Keep USB power saving off for the drive enclosure
+- name: Keep USB power saving off and read-ahead normal for the drive enclosure
   ansible.builtin.template:
     src: 71-usb-ssd-power.rules.j2
     dest: /etc/udev/rules.d/71-usb-ssd-power.rules
@@ -87,6 +87,15 @@
     group: root
     mode: "0644"
   notify: Reload udev rules
+
+# The udev rule only runs when the drive is plugged in or at boot.
+- name: Use the read-ahead setting now
+  ansible.builtin.shell: |
+    file=/sys/class/block/$(lsblk -no PKNAME /dev/disk/by-uuid/{{ storage_uuid }})/queue/read_ahead_kb
+    [ "$(cat "$file")" = "{{ storage_read_ahead_kb }}" ] && exit 0
+    echo {{ storage_read_ahead_kb }} > "$file" && echo changed
+  register: storage_read_ahead
+  changed_when: storage_read_ahead.stdout == "changed"
 
 - name: Backup and check scripts
   ansible.builtin.template:

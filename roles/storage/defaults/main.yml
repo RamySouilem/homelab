@@ -12,6 +12,10 @@ storage_mount_opts: defaults,nofail,x-systemd.device-timeout=10
 # doesn't drop off the bus.
 storage_usb_vendor: "0bda"
 storage_usb_product: "9210"
+# How much Linux reads ahead on this drive. It would pick 64 MB, because of what the
+# enclosure reports about itself, and load that much around each small read: Dot's
+# Wikipedia searches took 8 s instead of 1. 128 KB is the usual value.
+storage_read_ahead_kb: 128
 # smartctl needs this to talk to NVMe drives behind an RTL9210 bridge.
 storage_smart_type: sntrealtek
 
