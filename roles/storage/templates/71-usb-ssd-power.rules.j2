@@ -1,3 +1,5 @@
 # Managed by Ansible (storage role) - edit the template, not this file.
 # Keeps USB power saving off for the NVMe enclosure, so the drive doesn't drop off the bus.
 ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="{{ storage_usb_vendor }}", ATTR{idProduct}=="{{ storage_usb_product }}", TEST=="power/control", ATTR{power/control}="on"
+# Normal read-ahead, instead of the 64 MB that the enclosure makes Linux choose.
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTRS{idVendor}=="{{ storage_usb_vendor }}", ATTRS{idProduct}=="{{ storage_usb_product }}", ATTR{queue/read_ahead_kb}="{{ storage_read_ahead_kb }}"
